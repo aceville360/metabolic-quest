@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Metabolic Quest" />
+  <title>Metabolic Quest — Adaptive Weight-Loss &amp; Insulin Reset</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #f0fdfa;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --teal-900: #042f2e;
+      --teal-800: #115e59;
+      --teal-700: #0f766e;
+      --teal-600: #0d9488;
+      --teal-100: #ccfbf1;
+      --teal-50: #f0fdfa;
+      --gold-500: #f59e0b;
+      --gold-100: #fef3c7;
+      --coral: #e11d48;
+      --coral-100: #ffe4e6;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --radius: 16px;
+      --shadow: 0 6px 24px rgba(4, 47, 46, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 84px;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(135deg, var(--teal-900), var(--teal-700));
+      color: #fff;
+      padding: 18px 16px 22px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: rgba(255,255,255,0.14);
+      display: grid; place-items: center; font-size: 24px;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.2px; }
+    .brand p { margin: 2px 0 0; font-size: 0.85rem; color: #ccfbf1; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      border: none; border-radius: 10px; padding: 9px 14px;
+      font-weight: 600; font-size: 0.88rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--teal-700); color: #fff; }
+    .btn-primary:hover { background: var(--teal-800); }
+    .btn-gold { background: var(--gold-500); color: #1e293b; }
+    .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; }
+    .btn-outline { background: #fff; color: var(--teal-800); border: 1.5px solid var(--teal-700); }
+    .btn-danger { background: var(--coral-100); color: var(--coral); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+
+    /* Install Banner */
+    .install-banner {
+      display: none;
+      max-width: 960px; margin: 12px auto 0; padding: 12px 16px;
+      background: var(--gold-100); border: 1.5px solid var(--gold-500);
+      border-radius: 14px; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .install-banner.show { display: flex; }
+
+    /* Nav Tabs */
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      margin: 16px 0;
+    }
+    .tab-btn {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 12px; padding: 10px 6px; font-weight: 700;
+      font-size: 0.84rem; color: var(--muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .tab-btn.active {
+      background: var(--teal-700); color: #fff; border-color: var(--teal-700);
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.25);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+      border: 1px solid #e2e8f0;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 1.12rem; color: var(--teal-900); }
+    .card h3 { margin: 0 0 6px; font-size: 1rem; color: var(--teal-800); }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+
+    .stat-box {
+      background: var(--surface-2); border: 1px solid #e2e8f0;
+      border-radius: 12px; padding: 12px;
+    }
+    .stat-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 700; }
+    .stat-value { font-size: 1.25rem; font-weight: 800; color: var(--teal-900); margin-top: 2px; }
+
+    /* Progress Bar */
+    .progress-track {
+      height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--teal-600), var(--gold-500));
+      width: 0%; transition: width 0.3s ease;
+    }
+
+    /* Quest Map */
+    .map-zone {
+      border-left: 4px solid var(--teal-600); padding-left: 14px; margin: 16px 0;
+    }
+    .map-zone.locked { border-left-color: #94a3b8; opacity: 0.78; }
+    .stones-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; margin-top: 10px;
+    }
+    .stone {
+      border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 0.78rem;
+      font-weight: 700; border: 1.5px solid var(--border); background: var(--surface-2);
+      cursor: pointer;
+    }
+    .stone.done { background: var(--teal-700); color: #fff; border-color: var(--teal-700); }
+    .stone.partial { background: var(--gold-100); border-color: var(--gold-500); color: #92400e; }
+    .stone.today { box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.35); }
+    .gate-box {
+      background: linear-gradient(135deg, #fef3c7, #fffbeb);
+      border: 2px dashed var(--gold-500); border-radius: 16px;
+      padding: 16px; text-align: center; margin: 16px 0;
+    }
+    .gate-box.unlocked {
+      background: linear-gradient(135deg, #ccfbf1, #f0fdfa);
+      border-style: solid; border-color: var(--teal-600);
+    }
+    .chest-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 10px; }
+    .chest {
+      padding: 12px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: var(--surface-2); text-align: center;
+    }
+    .chest.claimed { background: var(--gold-100); border-color: var(--gold-500); }
+
+    /* Phase 1 Day Selector & Habits */
+    .day-pills {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+    }
+    .day-pill {
+      flex: 0 0 auto; min-width: 66px; padding: 8px 10px; border-radius: 12px;
+      border: 1.5px solid var(--border); background: #fff; cursor: pointer;
+      text-align: center; font-size: 0.78rem; font-weight: 700;
+    }
+    .day-pill.active { background: var(--teal-700); color: #fff; border-color: var(--teal-700); }
+    .day-pill.complete { border-color: var(--teal-600); background: var(--teal-50); }
+    .day-pill.active.complete { background: var(--teal-700); color: #fff; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; background: var(--teal-100); color: var(--teal-900);
+    }
+    .badge-gold { background: var(--gold-100); color: #92400e; }
+    .badge-coral { background: var(--coral-100); color: var(--coral); }
+
+    .habit-item {
+      display: flex; align-items: flex-start; gap: 12px; padding: 12px;
+      border-radius: 12px; border: 1.5px solid #e2e8f0; margin-bottom: 8px;
+      cursor: pointer; transition: background 0.15s ease;
+    }
+    .habit-item:hover { background: var(--surface-2); }
+    .habit-item.checked { background: var(--teal-50); border-color: var(--teal-600); }
+    .habit-item input[type="checkbox"] {
+      width: 22px; height: 22px; accent-color: var(--teal-700); margin-top: 2px; flex-shrink: 0;
+    }
+    .habit-title { font-weight: 700; font-size: 0.94rem; }
+    .habit-desc { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+
+    /* Forms */
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; font-weight: 700; color: var(--teal-900); }
+    input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
+      padding: 9px 10px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 0.92rem; background: #fff; color: var(--text);
+    }
+    textarea { width: 100%; min-height: 76px; resize: vertical; }
+
+    /* Alert Boxes */
+    .alert {
+      padding: 12px 14px; border-radius: 12px; font-size: 0.86rem; margin-bottom: 12px;
+      border-left: 4px solid var(--teal-700); background: var(--teal-50);
+    }
+    .alert-warn { border-left-color: var(--gold-500); background: var(--gold-100); color: #78350f; }
+    .alert-danger { border-left-color: var(--coral); background: var(--coral-100); color: #881337; }
+
+    /* Walk Timer */
+    .timer-display {
+      font-size: 3rem; font-weight: 900; text-align: center;
+      color: var(--teal-900); font-variant-numeric: tabular-nums; margin: 10px 0;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: var(--surface-2); color: var(--teal-900); font-weight: 700; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62);
+      z-index: 1000; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 20px; max-width: 540px; width: 100%;
+      max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .modal-head h2 { margin: 0; font-size: 1.15rem; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--teal-900); color: #fff; padding: 10px 18px;
+      border-radius: 999px; font-size: 0.88rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25); opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease; z-index: 2000;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Chart */
+    .chart-box { width: 100%; overflow-x: auto; }
+    svg.trend-svg { width: 100%; height: auto; display: block; background: var(--surface-2); border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">🧭</div>
+        <div>
+          <h1 id="headerTitle">Metabolic Quest</h1>
+          <p id="headerSubtitle">Adaptive Insulin Reset &amp; Fat-Loss Expedition</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost" onclick="openGoalModal()">⚙️ My Goal</button>
+        <button class="btn btn-ghost" onclick="openSyncModal()">🔄 Backup / Sync</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Smart PWA Install Banner -->
+    <div id="installBanner" class="install-banner">
+      <div>
+        <strong>📲 Install Metabolic Quest on your Home Screen</strong>
+        <div id="installText" class="muted">Works offline like a native app with 1-tap access.</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="installBtn" class="btn btn-primary btn-sm" style="display:none;">Install App</button>
+        <button class="btn btn-outline btn-sm" onclick="dismissInstallBanner()">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="map" onclick="switchTab('map')"><span>🗺️</span>Quest Map</button>
+      <button class="tab-btn" data-tab="phase1" onclick="switchTab('phase1')"><span>⚡</span>Phase 1</button>
+      <button class="tab-btn" data-tab="phase2" onclick="switchTab('phase2')"><span id="phase2TabIcon">🔒</span>Phase 2 &amp; 3</button>
+      <button class="tab-btn" data-tab="walk" onclick="switchTab('walk')"><span>🚶</span>Walk &amp; Sync</button>
+    </nav>
+
+    <!-- TAB 1: QUEST MAP -->
+    <section id="tab-map" class="tab-panel active">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2 id="questHeadline">Expedition Overview</h2>
+          <span id="timelineBadge" class="badge badge-gold"></span>
+        </div>
+        <div class="grid-4" style="margin-top:10px;">
+          <div class="stat-box"><div class="stat-label">Current Weight</div><div class="stat-value" id="statCurrent">--</div></div>
+          <div class="stat-box"><div class="stat-label">Target Weight</div><div class="stat-value" id="statTarget">--</div></div>
+          <div class="stat-box"><div class="stat-label">Remaining</div><div class="stat-value" id="statRemain">--</div></div>
+          <div class="stat-box"><div class="stat-label">Daily Protein</div><div class="stat-value" id="statProtein">--</div></div>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:700;">
+            <span>Overall Weight-Loss Progress</span>
+            <span id="overallPctText">0%</span>
+          </div>
+          <div class="progress-track"><div id="overallProgressBar" class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🗺️ 3-Zone Treasure Map</h2>
+        <div class="map-zone">
+          <h3>Zone 1: 14-Day Metabolic Reset (Ignition)</h3>
+          <p class="muted">Complete all <strong>7 daily habits × 14 days (98/98)</strong> and log your <strong>Day 1, Day 7 &amp; Day 14 weight + waist (6/6)</strong> to unlock Phase 2.</p>
+          <div id="mapStones" class="stones-grid"></div>
+        </div>
+
+        <div id="gateBox" class="gate-box">
+          <div style="font-size:1.8rem;" id="gateIcon">🔒</div>
+          <h3 id="gateTitle" style="margin:4px 0;">Gate 1 → 2 Treasure Lock</h3>
+          <p id="gateStatus" class="muted" style="margin:4px 0 8px;"></p>
+          <button id="gateActionBtn" class="btn btn-gold btn-sm" onclick="switchTab('phase1')">Go to Phase 1 Checklist</button>
+        </div>
+
+        <div id="zone2Map" class="map-zone locked">
+          <h3>Zone 2: Steady Fat-Loss Expedition</h3>
+          <p class="muted" id="zone2Desc">Unlock milestone treasure chests every few kilograms/pounds lost.</p>
+          <div id="zone2Chests" class="chest-list"></div>
+        </div>
+
+        <div id="zone3Map" class="map-zone locked">
+          <h3>Zone 3: Final Cut Summit</h3>
+          <p class="muted" id="zone3Desc">Protect muscle, keep protein high, and hit 8,000–10,000 daily steps to reach your target.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PHASE 1 -->
+    <section id="tab-phase1" class="tab-panel">
+      <div class="alert">
+        <strong>📉 Week 1 Reality Check:</strong> Early drops on the scale are mostly retained water and stored glycogen as insulin falls. True visceral fat reduction is an 8–12 week expedition—look for faster mechanical proof in Days 3–4: no 3:00 PM energy crash, quieter cravings, and deeper sleep.
+      </div>
+
+      <div class="card">
+        <h2>⏰ Your Daily Metabolic Windows</h2>
+        <div class="grid-4" id="timingBar"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2>⚡ 14-Day Reset Checklist</h2>
+          <span id="phase1ProgressBadge" class="badge">0 / 98 Habits</span>
+        </div>
+        <div id="dayPills" class="day-pills"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 12px; background:var(--surface-2); border-radius:12px; margin-bottom:12px;">
+          <div>
+            <strong id="selectedDayLabel">Day 1</strong>
+            <div id="selectedDayWorkout" class="muted"></div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="openWorkoutModal()">🏋️ View Workout / Walk Plan</button>
+        </div>
+
+        <div id="habitsList"></div>
+      </div>
+
+      <div class="card">
+        <h2>📏 Mandatory Phase 1 Body Logs (6/6 Required for Gate Unlock)</h2>
+        <p class="muted">Measure in the morning before eating or drinking. Waist goes right across the belly button.</p>
+        <div class="grid-2" id="bodyLogsGrid" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PHASE 2 & 3 -->
+    <section id="tab-phase2" class="tab-panel">
+      <div id="phase2LockedView" class="card" style="text-align:center; padding:32px 18px;">
+        <div style="font-size:3rem;">🔒</div>
+        <h2>Phase 2 &amp; 3 Expedition Locked</h2>
+        <p class="muted" id="phase2LockReason">Finish all 98/98 Phase 1 habits and 6/6 Day 1/7/14 body logs to unlock multi-month tracking, trend charts, and plateau detection.</p>
+        <button class="btn btn-primary" onclick="switchTab('phase1')">Return to Phase 1</button>
+      </div>
+
+      <div id="phase2UnlockedView" style="display:none;">
+        <div id="plateauBanner" class="alert alert-warn" style="display:none;">
+          <strong>⚠️ 3-Week Plateau Detected:</strong> Both your weight and waist have held steady across 3 consecutive non-maintenance check-ins. Make <strong>one small adjustment</strong> this week: trim 100–150 kcal/day (slightly smaller starch/oil portions) OR add 1,500 daily steps.
+        </div>
+
+        <div class="card">
+          <h2>📈 Weight Trend Chart</h2>
+          <div class="chart-box" id="trendChartContainer"></div>
+        </div>
+
+        <div class="card">
+          <h2>📝 Weekly Check-In Logger</h2>
+          <form id="phase2Form" onsubmit="addPhase2Log(event)">
+            <div class="form-row">
+              <label class="field">Date<input type="date" id="p2Date" required /></label>
+              <label class="field">Weight (<span class="unit-label">kg</span>)<input type="number" step="0.1" id="p2Weight" required /></label>
+              <label class="field">Waist (cm)<input type="number" step="0.1" id="p2Waist" required /></label>
+              <label class="field">Avg Sleep (hrs/night)<input type="number" step="0.1" min="0" max="16" id="p2Sleep" value="7.5" required /></label>
+              <label class="field">Strength Workouts (0–3)<input type="number" min="0" max="7" id="p2Workouts" value="3" required /></label>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:12px; font-size:0.86rem;">
+              <label><input type="checkbox" id="p2Sunlight" checked /> ☀️ Morning Sunlight</label>
+              <label><input type="checkbox" id="p2ZeroGraze" checked /> 🚪 Zero Grazing</label>
+              <label><input type="checkbox" id="p2Walks" checked /> 🚶 Easy Post-Meal Walks</label>
+              <label><input type="checkbox" id="p2Dawn" checked /> 🍳 Dawn &amp; Lunch Anchor</label>
+              <label><input type="checkbox" id="p2Maint" /> 🛡️ Planned Maintenance Break Week</label>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Weekly Check-In</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>📚 Expedition Log History</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th><th>Weight</th><th>Waist</th><th>Sleep</th><th>Workouts</th><th>Habits</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="phase2TableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WALK & SYNC -->
+    <section id="tab-walk" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2>🚶 Post-Meal Easy Walk Tracker</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="setWalkDuration(10)">10 Min</button>
+            <button class="btn btn-outline btn-sm" onclick="setWalkDuration(15)">15 Min</button>
+          </div>
+        </div>
+        <p class="muted">Start within 15 minutes of your last bite. Keep the pace <strong>easy and conversational</strong>—no heavy panting. Uses wall-clock time so locking your phone won't pause your timer.</p>
+        <div id="walkTimerDisplay" class="timer-display">10:00</div>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div class="stat-box"><div class="stat-label">Distance (GPS)</div><div class="stat-value" id="walkDistVal">0.00 km</div></div>
+          <div class="stat-box"><div class="stat-label">Est. Steps</div><div class="stat-value" id="walkStepsVal">0</div></div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+          <button id="walkStartBtn" class="btn btn-primary" onclick="startWalk()">▶️ Start Walk</button>
+          <button id="walkPauseBtn" class="btn btn-outline" onclick="pauseWalk()" style="display:none;">⏸️ Pause</button>
+          <button class="btn btn-gold" onclick="finishWalk()">✅ Complete &amp; Check Off</button>
+          <button class="btn btn-danger" onclick="resetWalk()">↺ Reset</button>
+        </div>
+        <p id="gpsStatus" class="muted" style="text-align:center; margin-top:8px;">GPS idle (indoor cadence fallback automatically active if indoors).</p>
+      </div>
+
+      <div class="card">
+        <h2>🦉 Coach Spark Reminders &amp; Phone Calendar (.ics)</h2>
+        <p class="muted">Browser notifications only fire while the tab is open—download the <code>.ics</code> file below to import all 5 daily Coach Spark nudges straight into your Android or iPhone calendar so your phone buzzes reliably every day.</p>
+        <div id="remindersList" style="margin:10px 0;"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-primary" onclick="downloadICS()">📅 Download Phone Reminders (.ics)</button>
+          <button class="btn btn-outline" onclick="testNotification()">🔔 Test Notification Now</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📱 Phone Health Sync (1-Tap URL Bridge &amp; File Import)</h2>
+        <p class="muted"><strong>1-Tap URL Bridge (iOS Apple Shortcuts / Android MacroDroid):</strong> Open your app URL with query parameters like <code>?steps=7500&amp;sleep=7.5&amp;weight=125&amp;waist=112</code> to auto-log health metrics straight into Metabolic Quest.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0;">
+          <button class="btn btn-outline btn-sm" onclick="testUrlBridge()">🧪 Test URL Sync</button>
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+            📂 Import Health File (.csv / .json)
+            <input type="file" accept=".csv,.json" onchange="importHealthFile(event)" style="display:none;" />
+          </label>
+        </div>
+        <div id="healthSyncLog" class="muted" style="margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- GOAL SETUP MODAL -->
+  <div id="goalModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>⚙️ Set Your Metabolic Quest Goal</h2>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('goalModal')">✕</button>
+      </div>
+      <form id="goalForm" onsubmit="saveGoalForm(event)">
+        <div class="form-row">
+          <label class="field">Your Name<input type="text" id="gName" placeholder="e.g. Sankara" required /></label>
+          <label class="field">Weight Unit
+            <select id="gUnit">
+              <option value="kg">Kilograms (kg)</option>
+              <option value="lbs">Pounds (lbs)</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">Starting Weight<input type="number" step="0.1" id="gStartWeight" required /></label>
+          <label class="field">Target Weight<input type="number" step="0.1" id="gTargetWeight" required /></label>
+        </div>
+        <div class="form-row">
+          <label class="field">Phase 1 Start Date<input type="date" id="gStartDate" required /></label>
+          <label class="field">Target Wake Time<input type="time" id="gWake" required /></label>
+          <label class="field">Target Bedtime<input type="time" id="gBed" required /></label>
+        </div>
+        <div id="goalError" class="alert alert-danger" style="display:none;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+          <button type="submit" class="btn btn-primary">Save &amp; Build My Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- WORKOUT DETAIL MODAL -->
+  <div id="workoutModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="workoutModalTitle">Workout Plan</h2>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('workoutModal')">✕</button>
+      </div>
+      <div id="workoutModalBody"></div>
+    </div>
+  </div>
+
+  <!-- SYNC / BACKUP MODAL -->
+  <div id="syncModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🔄 Export / Import Progress</h2>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('syncModal')">✕</button>
+      </div>
+      <p class="muted">Transfer your progress between your phone and laptop anytime.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <button class="btn btn-primary btn-sm" onclick="copyBackupCode()">📋 Copy Backup Code</button>
+        <button class="btn btn-outline btn-sm" onclick="downloadBackupJSON()">⬇️ Download Backup (.json)</button>
+        <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+          ⬆️ Upload Backup (.json)
+          <input type="file" accept=".json" onchange="uploadBackupJSON(event)" style="display:none;" />
+        </label>
+      </div>
+      <label class="field">Restore from Backup Code
+        <textarea id="restoreCodeInput" placeholder="Paste your backup code here..."></textarea>
+      </label>
+      <div style="display:flex; justify-content:space-between; margin-top:10px;">
+        <button class="btn btn-danger btn-sm" onclick="resetAllData()">🗑️ Reset All Data</button>
+        <button class="btn btn-primary btn-sm" onclick="restoreFromCode()">Restore Code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CELEBRATION MODAL -->
+  <div id="celebrateModal" class="modal-backdrop">
+    <div class="modal" style="text-align:center;">
+      <div style="font-size:3.5rem;">🏆🎉</div>
+      <h2>Phase 1 Conquered — Phase 2 Unlocked!</h2>
+      <p class="muted">You completed all 98 metabolic habits and all 6 body logs. Your insulin sensitivity reset is complete—welcome to the Multi-Month Fat-Loss Expedition!</p>
+      <button class="btn btn-gold" onclick="closeModal('celebrateModal'); switchTab('phase2');">Enter Phase 2 &amp; 3 →</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'metabolic_quest_v3';
+    let memStorage = null;
+
+    function safeGetStorage(key) {
+      try { return window.localStorage.getItem(key); } catch (e) { return memStorage; }
+    }
+    function safeSetStorage(key, val) {
+      memStorage = val;
+      try { window.localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    const HABITS = [
+      { id: 'sunlight', icon: '☀️', title: 'Morning Sunlight & Dawn Effect', desc: '10–15 min outdoor light within 1 hr of waking; delay first meal +1.5 hrs & keep breakfast savory/zero-starch.' },
+      { id: 'nosugar', icon: '🥤', title: 'Zero Liquid Sugar & Alcohol', desc: 'Water, black coffee, or plain unsweetened tea only. Zero soda, juice, honey, or alcohol.' },
+      { id: 'sequence', icon: '🥗', title: 'Meal Sequencing & Lunch Anchor', desc: 'Eat greens/viscous fiber + 35–40g protein + healthy fat before any starches; make lunch your biggest meal.' },
+      { id: 'nograze', icon: '🚪', title: 'Zero Grazing (Kitchen Closed)', desc: 'Stick to 2–3 distinct meals. No snacks, tasting while cooking, or milk/cream between meals.' },
+      { id: 'walk', icon: '🚶', title: 'Easy Post-Meal Walks (Every Meal)', desc: '10 min conversational walk within 15 min after every meal (or 15 min × 2 meals).' },
+      { id: 'cutoff', icon: '🌙', title: '3-Hour Pre-Bed Kitchen Cutoff', desc: 'Finish your last calorie at least 3 hours before bedtime so melatonin does not collide with digestion.' },
+      { id: 'sleep', icon: '😴', title: 'Cortisol Shield (7+ Hours Sleep)', desc: 'Protect 7–8 hours of sleep to keep cortisol and next-day carb cravings low.' }
+    ];
+
+    const WORKOUTS = {
+      gym: {
+        title: '🏋️ Gym Session — Joint-Friendly Full Body (40 min)',
+        warmup: '5 min stationary bike or easy incline treadmill walk.',
+        items: [
+          'Seated Leg Press: 3 sets × 12 reps (don’t lock knees at top)',
+          'Lat Pulldown: 3 sets × 10–12 reps (squeeze shoulder blades)',
+          'Machine Chest Press: 3 sets × 10–12 reps',
+          'Seated Cable Row: 3 sets × 12 reps',
+          'Seated Leg Curl (or Dumbbell Glute Bridge): 3 sets × 12 reps',
+          'Incline Treadmill Cooldown: 10 min moderate pace (3–5% incline)'
+        ]
+      },
+      home: {
+        title: '💪 Home Dumbbell Session — Full Body (35 min)',
+        warmup: '5 min brisk marching in place, arm circles, and 10 slow bodyweight half-squats.',
+        items: [
+          'Dumbbell Goblet Chair Squats: 3 sets × 10–12 reps',
+          'Dumbbell Floor Press: 3 sets × 10–12 reps (shoulder-safe)',
+          'One-Arm Dumbbell Row: 3 sets × 10–12 reps per arm',
+          'Dumbbell Romanian Deadlift (RDL): 3 sets × 10–12 reps',
+          'Seated Dumbbell Overhead Press: 3 sets × 10 reps',
+          'Dumbbell Suitcase Carry: 3 rounds × 30 sec per side'
+        ]
+      },
+      walk: {
+        title: '🚶 Active Recovery & Post-Meal Walking Protocol',
+        warmup: 'No intense cardio needed—keep cortisol calm.',
+        items: [
+          '10 min easy conversational walk within 15 min after breakfast, lunch, and dinner',
+          'Optional 20–30 min relaxed outdoor walk at any time of day',
+          'Pace test: you should be able to hold a full conversation without gasping'
+        ]
+      }
+    };
+
+    function todayISO() {
+      const d = new Date();
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function defaultState() {
+      return {
+        initialized: false,
+        goal: {
+          name: 'Sankara',
+          unit: 'kg',
+          startWeight: 127,
+          targetWeight: 75,
+          startDate: todayISO(),
+          wakeTime: '06:30',
+          bedTime: '22:30'
+        },
+        selectedDay: 1,
+        phase1Habits: {}, // { "1": { sunlight: true, ... } }
+        bodyLogs: {
+          d1: { weight: '', waist: '' },
+          d7: { weight: '', waist: '' },
+          d14: { weight: '', waist: '' }
+        },
+        phase2Unlocked: false,
+        phase2Logs: [], // [{ id, date, weight, waist, sleep, workouts, sunlight, zeroGraze, walks, dawn, maint }]
+        healthSync: { lastSteps: null, lastSleep: null, lastSyncAt: null }
+      };
+    }
+
+    let state = loadState();
+    function loadState() {
+      const raw = safeGetStorage(STORAGE_KEY);
+      if (!raw) return defaultState();
+      try {
+        const parsed = JSON.parse(raw);
+        return Object.assign(defaultState(), parsed, {
+          goal: Object.assign(defaultState().goal, parsed.goal || {}),
+          bodyLogs: Object.assign(defaultState().bodyLogs, parsed.bodyLogs || {}),
+          healthSync: Object.assign(defaultState().healthSync, parsed.healthSync || {})
+        });
+      } catch (e) { return defaultState(); }
+    }
+
+    function saveState() {
+      safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    /* Time Helpers */
+    function parseTimeMin(hhmm) {
+      const [h, m] = (hhmm || '06:30').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+    function formatMin12(totalMin) {
+      let m = ((totalMin % 1440) + 1440) % 1440;
+      let h = Math.floor(m / 60);
+      let mins = m % 60;
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${String(mins).padStart(2, '0')} ${ampm}`;
+    }
+    function formatMin24(totalMin) {
+      let m = ((totalMin % 1440) + 1440) % 1440;
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 60).padStart(2, '0')}00`;
+    }
+    function addDaysISO(iso, days) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days));
+      return dt.toISOString().slice(0, 10);
+    }
+    function dayOfWeekFromISO(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0=Sun..6=Sat
+    }
+    function formatShortDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    }
+    function workoutTypeForDay(dayNum) {
+      const iso = addDaysISO(state.goal.startDate, dayNum - 1);
+      const dow = dayOfWeekFromISO(iso);
+      if (dow === 1 || dow === 5) return 'gym';
+      if (dow === 3) return 'home';
+      return 'walk';
+    }
+
+    /* Core Calculations */
+    function getLatestWeight() {
+      if (state.phase2Logs.length) {
+        const sorted = [...state.phase2Logs].sort((a, b) => a.date.localeCompare(b.date));
+        return Number(sorted[sorted.length - 1].weight);
+      }
+      if (state.bodyLogs.d14.weight) return Number(state.bodyLogs.d14.weight);
+      if (state.bodyLogs.d7.weight) return Number(state.bodyLogs.d7.weight);
+      if (state.bodyLogs.d1.weight) return Number(state.bodyLogs.d1.weight);
+      return Number(state.goal.startWeight);
+    }
+
+    function countPhase1Completed() {
+      let count = 0;
+      for (let d = 1; d <= 14; d++) {
+        const map = state.phase1Habits[String(d)] || {};
+        HABITS.forEach(h => { if (map[h.id]) count++; });
+      }
+      return count;
+    }
+
+    function countBodyLogsCompleted() {
+      let c = 0;
+      ['d1', 'd7', 'd14'].forEach(k => {
+        if (String(state.bodyLogs[k].weight).trim() !== '') c++;
+        if (String(state.bodyLogs[k].waist).trim() !== '') c++;
+      });
+      return c;
+    }
+
+    function checkGateUnlock(showCelebration) {
+      const habits = countPhase1Completed();
+      const logs = countBodyLogsCompleted();
+      if (habits === 98 && logs === 6 && !state.phase2Unlocked) {
+        state.phase2Unlocked = true;
+        saveState();
+        if (showCelebration) openModal('celebrateModal');
+      }
+    }
+
+    function computeDynamicPlan() {
+      const g = state.goal;
+      const totalLoss = Math.max(0.1, g.startWeight - g.targetWeight);
+      const isKg = g.unit === 'kg';
+      const minWks = Math.max(2, Math.ceil(totalLoss / (isKg ? 1.0 : 2.0)));
+      const maxWks = Math.max(minWks + 2, Math.ceil(totalLoss / (isKg ? 0.5 : 1.0)));
+      const targetKg = isKg ? g.targetWeight : g.targetWeight * 0.453592;
+      const proteinMin = Math.round(targetKg * 1.6);
+      const proteinMax = Math.round(targetKg * 1.8);
+
+      const zone3Span = Math.min(totalLoss * 0.3, isKg ? 15 : 33);
+      const zone3Start = +(g.targetWeight + zone3Span).toFixed(1);
+      const zone2Span = Math.max(0, g.startWeight - zone3Start);
+      const chestCount = zone2Span > 0 ? Math.min(6, Math.max(3, Math.round(zone2Span / (isKg ? 6 : 13)))) : 0;
+      const chests = [];
+      for (let i = 1; i <= chestCount; i++) {
+        const w = +(g.startWeight - (zone2Span * i) / chestCount).toFixed(1);
+        chests.push({ label: `Chest ${i}`, weight: w });
+      }
+      return { totalLoss, minWks, maxWks, proteinMin, proteinMax, zone3Start, chests };
+    }
+
+    /* Render All */
+    function renderAll() {
+      const g = state.goal;
+      const plan = computeDynamicPlan();
+      const currentW = getLatestWeight();
+      const lost = Math.max(0, g.startWeight - currentW);
+      const remain = Math.max(0, currentW - g.targetWeight);
+      const pct = Math.min(100, Math.max(0, Math.round((lost / plan.totalLoss) * 100)));
+
+      document.getElementById('headerTitle').textContent = `${g.name}'s Metabolic Quest`;
+      document.getElementById('headerSubtitle').textContent = `${g.startWeight} ${g.unit} → ${g.targetWeight} ${g.unit} Expedition`;
+      document.getElementById('questHeadline').textContent = `${g.name}: ${g.startWeight} → ${g.targetWeight} ${g.unit}`;
+      document.getElementById('timelineBadge').textContent = `Est. ${plan.minWks}–${plan.maxWks} weeks`;
+      document.getElementById('statCurrent').textContent = `${currentW.toFixed(1)} ${g.unit}`;
+      document.getElementById('statTarget').textContent = `${g.targetWeight} ${g.unit}`;
+      document.getElementById('statRemain').textContent = `${remain.toFixed(1)} ${g.unit}`;
+      document.getElementById('statProtein').textContent = `${plan.proteinMin}–${plan.proteinMax}g`;
+      document.getElementById('overallPctText').textContent = `${pct}%`;
+      document.getElementById('overallProgressBar').style.width = `${pct}%`;
+      document.querySelectorAll('.unit-label').forEach(el => el.textContent = g.unit);
+
+      renderMap(plan, currentW);
+      renderPhase1();
+      renderPhase2();
+      renderReminders();
+      renderHealthSyncStatus();
+    }
+
+    function renderMap(plan, currentW) {
+      const today = todayISO();
+      const stonesEl = document.getElementById('mapStones');
+      stonesEl.innerHTML = '';
+      for (let d = 1; d <= 14; d++) {
+        const map = state.phase1Habits[String(d)] || {};
+        const doneCount = HABITS.filter(h => map[h.id]).length;
+        const iso = addDaysISO(state.goal.startDate, d - 1);
+        const div = document.createElement('div');
+        div.className = 'stone' + (doneCount === 7 ? ' done' : doneCount > 0 ? ' partial' : '') + (iso === today ? ' today' : '');
+        div.innerHTML = `D${d}<br><span style="font-size:0.7rem;">${doneCount}/7</span>`;
+        div.onclick = () => { state.selectedDay = d; saveState(); renderPhase1(); switchTab('phase1'); };
+        stonesEl.appendChild(div);
+      }
+
+      const hDone = countPhase1Completed();
+      const bDone = countBodyLogsCompleted();
+      const gateBox = document.getElementById('gateBox');
+      const unlocked = state.phase2Unlocked;
+      document.getElementById('phase2TabIcon').textContent = unlocked ? '🏔️' : '🔒';
+      gateBox.className = 'gate-box' + (unlocked ? ' unlocked' : '');
+      document.getElementById('gateIcon').textContent = unlocked ? '🔓' : '🔒';
+      document.getElementById('gateTitle').textContent = unlocked ? 'Gate 1 → 2 Unlocked!' : 'Gate 1 → 2 Treasure Lock';
+      document.getElementById('gateStatus').textContent = unlocked
+        ? 'Phase 1 conquered! Proceed to Phase 2 & 3 multi-month tracking.'
+        : `Habits: ${hDone}/98 · Body Logs: ${bDone}/6 — complete all to unlock Phase 2.`;
+      const gateBtn = document.getElementById('gateActionBtn');
+      gateBtn.textContent = unlocked ? 'Open Phase 2 & 3 →' : 'Continue Phase 1';
+      gateBtn.onclick = () => switchTab(unlocked ? 'phase2' : 'phase1');
+
+      document.getElementById('zone2Map').className = 'map-zone' + (unlocked ? '' : ' locked');
+      document.getElementById('zone3Map').className = 'map-zone' + (unlocked && currentW <= plan.zone3Start ? '' : ' locked');
+      document.getElementById('zone3Desc').textContent = `Final cut from ${plan.zone3Start} ${state.goal.unit} → ${state.goal.targetWeight} ${state.goal.unit}: keep protein at ${plan.proteinMin}–${plan.proteinMax}g/day and push toward 8,000–10,000 daily steps.`;
+
+      const chestsEl = document.getElementById('zone2Chests');
+      chestsEl.innerHTML = '';
+      plan.chests.forEach(c => {
+        const claimed = unlocked && currentW <= c.weight;
+        const el = document.createElement('div');
+        el.className = 'chest' + (claimed ? ' claimed' : '');
+        el.innerHTML = `<div style="font-size:1.3rem;">${claimed ? '🏆' : '🧰'}</div><strong>${c.label}</strong><div class="muted">${c.weight} ${state.goal.unit}</div>`;
+        chestsEl.appendChild(el);
+      });
+    }
+
+    function renderPhase1() {
+      const wakeM = parseTimeMin(state.goal.wakeTime);
+      const bedM = parseTimeMin(state.goal.bedTime);
+      let sleepHrs = ((wakeM - bedM + 1440) % 1440) / 60;
+      const timingBar = document.getElementById('timingBar');
+      timingBar.innerHTML = `
+        <div class="stat-box"><div class="stat-label">☀️ Outdoor Light</div><div class="stat-value" style="font-size:1rem;">${formatMin12(wakeM)}–${formatMin12(wakeM + 60)}</div></div>
+        <div class="stat-box"><div class="stat-label">🍳 Dawn First Meal</div><div class="stat-value" style="font-size:1rem;">After ${formatMin12(wakeM + 90)}</div></div>
+        <div class="stat-box"><div class="stat-label">🌙 Kitchen Cutoff</div><div class="stat-value" style="font-size:1rem;">${formatMin12(bedM - 180)}</div></div>
+        <div class="stat-box"><div class="stat-label">😴 Sleep Window</div><div class="stat-value" style="font-size:1rem; color:${sleepHrs >= 7 ? 'var(--teal-700)' : 'var(--coral)'}">${sleepHrs.toFixed(1)} hrs</div></div>
+      `;
+
+      const hDone = countPhase1Completed();
+      document.getElementById('phase1ProgressBadge').textContent = `${hDone} / 98 Habits`;
+
+      const today = todayISO();
+      const pillsEl = document.getElementById('dayPills');
+      pillsEl.innerHTML = '';
+      for (let d = 1; d <= 14; d++) {
+        const iso = addDaysISO(state.goal.startDate, d - 1);
+        const map = state.phase1Habits[String(d)] || {};
+        const done = HABITS.filter(h => map[h.id]).length;
+        const btn = document.createElement('button');
+        btn.className = 'day-pill' + (state.selectedDay === d ? ' active' : '') + (done === 7 ? ' complete' : '');
+        btn.innerHTML = `Day ${d}${iso === today ? ' ⭐' : ''}<br><span style="font-weight:500;font-size:0.7rem;">${formatShortDate(iso)}</span>`;
+        btn.onclick = () => { state.selectedDay = d; saveState(); renderPhase1(); };
+        pillsEl.appendChild(btn);
+      }
+
+      const sel = state.selectedDay;
+      const selIso = addDaysISO(state.goal.startDate, sel - 1);
+      const wType = workoutTypeForDay(sel);
+      document.getElementById('selectedDayLabel').textContent = `Day ${sel} — ${formatShortDate(selIso)}` + (selIso === today ? ' (TODAY)' : '');
+      document.getElementById('selectedDayWorkout').textContent = WORKOUTS[wType].title;
+
+      const dayMap = state.phase1Habits[String(sel)] || {};
+      const listEl = document.getElementById('habitsList');
+      listEl.innerHTML = '';
+      HABITS.forEach(h => {
+        const checked = !!dayMap[h.id];
+        const row = document.createElement('label');
+        row.className = 'habit-item' + (checked ? ' checked' : '');
+        row.innerHTML = `
+          <input type="checkbox" ${checked ? 'checked' : ''} />
+          <div>
+            <div class="habit-title">${h.icon} ${h.title}</div>
+            <div class="habit-desc">${h.desc}</div>
+          </div>
+        `;
+        row.querySelector('input').onchange = (e) => {
+          if (!state.phase1Habits[String(sel)]) state.phase1Habits[String(sel)] = {};
+          state.phase1Habits[String(sel)][h.id] = e.target.checked;
+          saveState();
+          checkGateUnlock(true);
+          renderAll();
+        };
+        listEl.appendChild(row);
+      });
+
+      const bodyGrid = document.getElementById('bodyLogsGrid');
+      bodyGrid.innerHTML = '';
+      [{ key: 'd1', label: 'Day 1 Baseline' }, { key: 'd7', label: 'Day 7 Mid-Check' }, { key: 'd14', label: 'Day 14 Final Check' }].forEach(item => {
+        const v = state.bodyLogs[item.key];
+        const card = document.createElement('div');
+        card.className = 'stat-box';
+        card.innerHTML = `
+          <div style="font-weight:800; margin-bottom:8px;">${item.label}</div>
+          <div class="form-row" style="margin-bottom:0;">
+            <label class="field">Weight (${state.goal.unit})
+              <input type="number" step="0.1" value="${v.weight}" placeholder="e.g. ${state.goal.startWeight}" data-k="${item.key}" data-f="weight" />
+            </label>
+            <label class="field">Waist (cm)
+              <input type="number" step="0.1" value="${v.waist}" placeholder="e.g. 115" data-k="${item.key}" data-f="waist" />
+            </label>
+          </div>
+        `;
+        card.querySelectorAll('input').forEach(inp => {
+          inp.onchange = (e) => {
+            state.bodyLogs[e.target.dataset.k][e.target.dataset.f] = e.target.value;
+            saveState();
+            checkGateUnlock(true);
+            renderAll();
+          };
+        });
+        bodyGrid.appendChild(card);
+      });
+    }
+
+    function renderPhase2() {
+      const unlocked = state.phase2Unlocked;
+      document.getElementById('phase2LockedView').style.display = unlocked ? 'none' : 'block';
+      document.getElementById('phase2UnlockedView').style.display = unlocked ? 'block' : 'none';
+      if (!unlocked) {
+        document.getElementById('phase2LockReason').textContent =
+          `Progress: ${countPhase1Completed()}/98 habits and ${countBodyLogsCompleted()}/6 body logs. Finish Phase 1 to unlock multi-month tracking.`;
+        return;
+      }
+
+      if (!document.getElementById('p2Date').value) document.getElementById('p2Date').value = todayISO();
+
+      const logs = [...state.phase2Logs].sort((a, b) => a.date.localeCompare(b.date));
+      const tbody = document.getElementById('phase2TableBody');
+      tbody.innerHTML = logs.length ? '' : '<tr><td colspan="7" class="muted">No weekly check-ins yet. Log your first Phase 2 check-in above.</td></tr>';
+
+      logs.slice().reverse().forEach(l => {
+        const sleepWarn = Number(l.sleep) < 7 ? ' <span class="badge badge-coral">Cortisol Alert</span>' : '';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${l.date}${l.maint ? ' <span class="badge badge-gold">Maint</span>' : ''}</td>
+          <td><strong>${l.weight} ${state.goal.unit}</strong></td>
+          <td>${l.waist} cm</td>
+          <td>${l.sleep}h${sleepWarn}</td>
+          <td>${l.workouts}/3</td>
+          <td>${[l.sunlight?'☀️':'', l.zeroGraze?'🚪':'', l.walks?'🚶':'', l.dawn?'🍳':''].join(' ')}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deletePhase2Log('${l.id}')">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Plateau detection (3 consecutive non-maint logs with no weight & waist drop)
+      const nonMaint = logs.filter(l => !l.maint);
+      let plateau = false;
+      if (nonMaint.length >= 3) {
+        const last3 = nonMaint.slice(-3);
+        const wDelta = Number(last3[0].weight) - Number(last3[2].weight);
+        const waistDelta = Number(last3[0].waist) - Number(last3[2].waist);
+        if (wDelta <= 0.1 && waistDelta <= 0.2) plateau = true;
+      }
+      document.getElementById('plateauBanner').style.display = plateau ? 'block' : 'none';
+
+      renderTrendChart(logs);
+    }
+
+    function renderTrendChart(logs) {
+      const container = document.getElementById('trendChartContainer');
+      const points = [{ label: 'Start', w: Number(state.goal.startWeight) }];
+      if (state.bodyLogs.d14.weight) points.push({ label: 'D14', w: Number(state.bodyLogs.d14.weight) });
+      logs.forEach(l => points.push({ label: l.date.slice(5), w: Number(l.weight) }));
+
+      const W = 620, H = 220, pad = 38;
+      const allVals = points.map(p => p.w).concat([Number(state.goal.targetWeight)]);
+      const minV = Math.min(...allVals) - 2;
+      const maxV = Math.max(...allVals) + 2;
+      const rangeV = Math.max(1, maxV - minV); // division-by-zero guard
+      const denomX = Math.max(1, points.length - 1);
+
+      const coords = points.map((p, i) => {
+        const x = pad + (i / denomX) * (W - pad * 2);
+        const y = H - pad - ((p.w - minV) / rangeV) * (H - pad * 2);
+        return { x, y, ...p };
+      });
+      const targetY = H - pad - ((Number(state.goal.targetWeight) - minV) / rangeV) * (H - pad * 2);
+      const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+
+      container.innerHTML = `
+        <svg class="trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight trend chart">
+          <line x1="${pad}" y1="${targetY.toFixed(1)}" x2="${W - pad}" y2="${targetY.toFixed(1)}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="${W - pad}" y="${(targetY - 6).toFixed(1)}" text-anchor="end" font-size="11" fill="#b45309" font-weight="700">Target: ${state.goal.targetWeight} ${state.goal.unit}</text>
+          ${coords.length > 1 ? `<polyline fill="none" stroke="#0f766e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>` : ''}
+          ${coords.map(c => `
+            <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="5" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+            <text x="${c.x.toFixed(1)}" y="${(c.y - 10).toFixed(1)}" text-anchor="middle" font-size="10" fill="#0f172a" font-weight="700">${c.w}</text>
+            <text x="${c.x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#475569">${c.label}</text>
+          `).join('')}
+        </svg>
+      `;
+    }
+
+    function addPhase2Log(e) {
+      e.preventDefault();
+      state.phase2Logs.push({
+        id: String(Date.now()),
+        date: document.getElementById('p2Date').value,
+        weight: Number(document.getElementById('p2Weight').value),
+        waist: Number(document.getElementById('p2Waist').value),
+        sleep: Number(document.getElementById('p2Sleep').value),
+        workouts: Number(document.getElementById('p2Workouts').value),
+        sunlight: document.getElementById('p2Sunlight').checked,
+        zeroGraze: document.getElementById('p2ZeroGraze').checked,
+        walks: document.getElementById('p2Walks').checked,
+        dawn: document.getElementById('p2Dawn').checked,
+        maint: document.getElementById('p2Maint').checked
+      });
+      saveState();
+      renderAll();
+      toast('Weekly check-in saved!');
+    }
+
+    function deletePhase2Log(id) {
+      state.phase2Logs = state.phase2Logs.filter(l => l.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    /* Post-Meal Walk Tracker (Wall-Clock + Filtered GPS) */
+    let walkTargetSec = 600;
+    let walkElapsedBeforeMs = 0;
+    let walkStartEpoch = null;
+    let walkInterval = null;
+    let walkWatchId = null;
+    let lastPos = null;
+    let gpsDistMeters = 0;
+
+    function setWalkDuration(mins) {
+      resetWalk();
+      walkTargetSec = mins * 60;
+      updateWalkDisplay();
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = x => x * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getWalkElapsedSec() {
+      const runningMs = walkStartEpoch ? (Date.now() - walkStartEpoch) : 0;
+      return Math.floor((walkElapsedBeforeMs + runningMs) / 1000);
+    }
+
+    function updateWalkDisplay() {
+      const elapsed = getWalkElapsedSec();
+      const rem = Math.max(0, walkTargetSec - elapsed);
+      const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+      const ss = String(rem % 60).padStart(2, '0');
+      document.getElementById('walkTimerDisplay').textContent = `${mm}:${ss}`;
+      document.getElementById('walkDistVal').textContent = `${(gpsDistMeters / 1000).toFixed(2)} km`;
+      const estSteps = gpsDistMeters > 20 ? Math.round(gpsDistMeters / 0.74) : Math.round(elapsed * 1.65);
+      document.getElementById('walkStepsVal').textContent = estSteps.toLocaleString();
+      if (rem === 0 && walkStartEpoch) finishWalk();
+    }
+
+    function stopGPS() {
+      if (walkWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(walkWatchId);
+        walkWatchId = null;
+      }
+    }
+
+    function startWalk() {
+      if (walkStartEpoch) return;
+      walkStartEpoch = Date.now();
+      document.getElementById('walkStartBtn').style.display = 'none';
+      document.getElementById('walkPauseBtn').style.display = 'inline-flex';
+      walkInterval = setInterval(updateWalkDisplay, 500);
+
+      if (navigator.geolocation) {
+        document.getElementById('gpsStatus').textContent = 'GPS active (filtering accuracy > 50m & jitter < 2m)...';
+        walkWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            if (pos.coords.accuracy > 50) return;
+            if (lastPos) {
+              const d = haversineMeters(lastPos.latitude, lastPos.longitude, pos.coords.latitude, pos.coords.longitude);
+              if (d >= 2 && d < 60) gpsDistMeters += d;
+            }
+            lastPos = pos.coords;
+            updateWalkDisplay();
+          },
+          () => { document.getElementById('gpsStatus').textContent = 'Indoor mode: estimating steps from steady walking cadence.'; },
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+        );
+      }
+      updateWalkDisplay();
+    }
+
+    function pauseWalk() {
+      if (!walkStartEpoch) return;
+      walkElapsedBeforeMs += Date.now() - walkStartEpoch;
+      walkStartEpoch = null;
+      clearInterval(walkInterval);
+      stopGPS();
+      document.getElementById('walkStartBtn').style.display = 'inline-flex';
+      document.getElementById('walkPauseBtn').style.display = 'none';
+      updateWalkDisplay();
+    }
+
+    function resetWalk() {
+      pauseWalk();
+      walkElapsedBeforeMs = 0;
+      gpsDistMeters = 0;
+      lastPos = null;
+      document.getElementById('gpsStatus').textContent = 'GPS idle (indoor cadence fallback automatically active if indoors).';
+      updateWalkDisplay();
+    }
+
+    function finishWalk() {
+      pauseWalk();
+      const dayKey = String(state.selectedDay);
+      if (!state.phase1Habits[dayKey]) state.phase1Habits[dayKey] = {};
+      state.phase1Habits[dayKey].walk = true;
+      saveState();
+      checkGateUnlock(true);
+      renderAll();
+      toast('Post-Meal Walk logged & checked off!');
+    }
+
+    /* Coach Spark Reminders & RFC 5545 .ics */
+    function getCoachReminders() {
+      const wakeM = parseTimeMin(state.goal.wakeTime);
+      const bedM = parseTimeMin(state.goal.bedTime);
+      return [
+        { min: wakeM + 10, title: '☀️ Coach Spark: Outdoor Sunlight + Dawn Fast', desc: 'Step outside for 10–15 min light. Hydrate with water or plain tea—skip morning starches.' },
+        { min: wakeM + 360, title: '🥗 Coach Spark: Lunch Anchor & Sequencing', desc: 'Eat greens + 35–40g protein + healthy fat first. Make lunch your biggest meal.' },
+        { min: wakeM + 405, title: '🚶 Coach Spark: 10-Min Easy Post-Meal Walk', desc: 'Open your muscle GLUT4 back door with a conversational 10-minute walk.' },
+        { min: bedM - 180, title: '🌙 Coach Spark: 3-Hr Kitchen Cutoff', desc: 'Close the kitchen now so melatonin and insulin stay aligned overnight.' },
+        { min: bedM - 15, title: '😴 Coach Spark: Lights-Out Cortisol Shield', desc: 'Wind down for 7+ hours of deep sleep to prevent cortisol-driven cravings tomorrow.' }
+      ];
+    }
+
+    function renderReminders() {
+      const list = document.getElementById('remindersList');
+      list.innerHTML = getCoachReminders().map(r => `
+        <div class="stat-box" style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>${r.title}</strong>
+            <span class="badge">${formatMin12(r.min)}</span>
+          </div>
+          <div class="muted" style="margin-top:2px;">${r.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    function downloadICS() {
+      const now = new Date();
+      const dtstamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const dateStr = state.goal.startDate.replace(/-/g, '');
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Metabolic Quest//Coach Spark//EN',
+        'CALSCALE:GREGORIAN'
+      ];
+      getCoachReminders().forEach((r, idx) => {
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:mquest-${idx}-${dateStr}@metabolicquest.local`,
+          `DTSTAMP:${dtstamp}`,
+          `DTSTART:${dateStr}T${formatMin24(r.min)}`,
+          'RRULE:FREQ=DAILY',
+          `SUMMARY:${r.title}`,
+          `DESCRIPTION:${r.desc}`,
+          'BEGIN:VALARM',
+          'TRIGGER:PT0M',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${r.title}`,
+          'END:VALARM',
+          'END:VEVENT'
+        );
+      });
+      lines.push('END:VCALENDAR');
+      const blob = new Blob([lines.join('
+') + '
+'], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'metabolic-quest-coach-spark.ics';
+      a.click();
+      toast('Coach Spark .ics downloaded!');
+    }
+
+    function testNotification() {
+      if (!('Notification' in window)) return toast('Notifications not supported on this browser.');
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          new Notification('🦉 Coach Spark', { body: 'Your 10-min easy post-meal walk is ready—let’s unlock those GLUT4 doors!' });
+        } else {
+          toast('Permission denied — use the .ics phone calendar export instead.');
+        }
+      });
+    }
+
+    /* Health URL Bridge & File Import */
+    function sanitizeNum(raw, min, max) {
+      if (raw === null || raw === undefined) return null;
+      const cleaned = String(raw).replace(/,/g, '').replace(/[^0-9.\-]/g, '');
+      const num = parseFloat(cleaned);
+      if (isNaN(num) || num < min || num > max) return null;
+      return num;
+    }
+
+    function processUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.toString()) return;
+
+      const tab = params.get('tab');
+      const action = params.get('action');
+      const steps = sanitizeNum(params.get('steps'), 0, 150000);
+      const sleep = sanitizeNum(params.get('sleep'), 0, 24);
+      const weight = sanitizeNum(params.get('weight'), 25, 500);
+      const waist = sanitizeNum(params.get('waist'), 30, 250);
+
+      let synced = [];
+      if (steps !== null) { state.healthSync.lastSteps = Math.round(steps); synced.push(`${Math.round(steps)} steps`); }
+      if (sleep !== null) {
+        state.healthSync.lastSleep = sleep;
+        synced.push(`${sleep}h sleep`);
+        if (sleep >= 7) {
+          const dk = String(state.selectedDay);
+          if (!state.phase1Habits[dk]) state.phase1Habits[dk] = {};
+          state.phase1Habits[dk].sleep = true;
+        }
+      }
+      if (weight !== null) {
+        if (!state.bodyLogs.d1.weight) state.bodyLogs.d1.weight = String(weight);
+        else if (!state.bodyLogs.d7.weight) state.bodyLogs.d7.weight = String(weight);
+        else state.bodyLogs.d14.weight = String(weight);
+        synced.push(`${weight} ${state.goal.unit}`);
+      }
+      if (waist !== null) {
+        if (!state.bodyLogs.d1.waist) state.bodyLogs.d1.waist = String(waist);
+        else if (!state.bodyLogs.d7.waist) state.bodyLogs.d7.waist = String(waist);
+        else state.bodyLogs.d14.waist = String(waist);
+        synced.push(`${waist} cm waist`);
+      }
+
+      if (synced.length) {
+        state.healthSync.lastSyncAt = new Date().toLocaleString();
+        saveState();
+        checkGateUnlock(true);
+        toast(`Synced: ${synced.join(', ')}`);
+      }
+      if (action === 'walk') switchTab('walk');
+      else if (tab) switchTab(tab);
+
+      try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+    }
+
+    function testUrlBridge() {
+      const sample = `?steps=7,850&sleep=7.6hrs&weight=${getLatestWeight()}`;
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname + sample);
+        processUrlParams();
+        renderAll();
+      } catch (e) { toast('URL sync test complete.'); }
+    }
+
+    function importHealthFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const txt = String(reader.result);
+          if (file.name.endsWith('.json')) {
+            const obj = JSON.parse(txt);
+            const steps = sanitizeNum(obj.steps, 0, 150000);
+            const sleep = sanitizeNum(obj.sleep, 0, 24);
+            if (steps !== null) state.healthSync.lastSteps = Math.round(steps);
+            if (sleep !== null) state.healthSync.lastSleep = sleep;
+          } else {
+            const lines = txt.trim().split(/?
+/);
+            if (lines.length >= 2) {
+              const headers = lines[0].toLowerCase().split(',').map(s => s.trim());
+              const vals = lines[lines.length - 1].split(',').map(s => s.trim());
+              const si = headers.findIndex(h => h.includes('step'));
+              const sli = headers.findIndex(h => h.includes('sleep'));
+              if (si >= 0) state.healthSync.lastSteps = sanitizeNum(vals[si], 0, 150000);
+              if (sli >= 0) state.healthSync.lastSleep = sanitizeNum(vals[sli], 0, 24);
+            }
+          }
+          state.healthSync.lastSyncAt = new Date().toLocaleString();
+          saveState();
+          renderAll();
+          toast('Health file imported!');
+        } catch (err) { toast('Could not parse health file.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderHealthSyncStatus() {
+      const h = state.healthSync;
+      document.getElementById('healthSyncLog').textContent = h.lastSyncAt
+        ? `Last synced ${h.lastSyncAt} — Steps: ${h.lastSteps ?? '--'} | Sleep: ${h.lastSleep ?? '--'} hrs`
+        : 'No phone health sync recorded yet.';
+    }
+
+    /* UTF-8 Safe Base64 Backup / Sync */
+    function toBase64UTF8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin);
+    }
+    function fromBase64UTF8(b64) {
+      const bin = atob(b64.trim());
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+    function copyBackupCode() {
+      const code = toBase64UTF8(JSON.stringify(state));
+      navigator.clipboard.writeText(code).then(() => toast('Backup code copied! Paste it on your other device.')).catch(() => {
+        document.getElementById('restoreCodeInput').value = code;
+        toast('Code placed in box below — select & copy.');
+      });
+    }
+    function restoreFromCode() {
+      const code = document.getElementById('restoreCodeInput').value;
+      if (!code.trim()) return toast('Paste a backup code first.');
+      try {
+        const parsed = JSON.parse(fromBase64UTF8(code));
+        state = Object.assign(defaultState(), parsed);
+        saveState();
+        renderAll();
+        closeModal('syncModal');
+        toast('Progress restored!');
+      } catch (e) { toast('Invalid backup code.'); }
+    }
+    function downloadBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `metabolic-quest-backup-${todayISO()}.json`;
+      a.click();
+    }
+    function uploadBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = Object.assign(defaultState(), JSON.parse(String(reader.result)));
+          saveState();
+          renderAll();
+          closeModal('syncModal');
+          toast('Backup file restored!');
+        } catch (err) { toast('Invalid JSON backup file.'); }
+      };
+      reader.readAsText(file);
+    }
+    function resetAllData() {
+      if (!confirm('Reset all Metabolic Quest data on this device?')) return;
+      state = defaultState();
+      saveState();
+      renderAll();
+      closeModal('syncModal');
+      openGoalModal();
+    }
+
+    /* Modals & Navigation */
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function openGoalModal() {
+      document.getElementById('gName').value = state.goal.name;
+      document.getElementById('gUnit').value = state.goal.unit;
+      document.getElementById('gStartWeight').value = state.goal.startWeight;
+      document.getElementById('gTargetWeight').value = state.goal.targetWeight;
+      document.getElementById('gStartDate').value = state.goal.startDate;
+      document.getElementById('gWake').value = state.goal.wakeTime;
+      document.getElementById('gBed').value = state.goal.bedTime;
+      document.getElementById('goalError').style.display = 'none';
+      openModal('goalModal');
+    }
+    function saveGoalForm(e) {
+      e.preventDefault();
+      const sw = Number(document.getElementById('gStartWeight').value);
+      const tw = Number(document.getElementById('gTargetWeight').value);
+      const err = document.getElementById('goalError');
+      if (tw >= sw) {
+        err.textContent = 'Target weight must be lower than starting weight.';
+        err.style.display = 'block';
+        return;
+      }
+      state.goal = {
+        name: document.getElementById('gName').value.trim() || 'Explorer',
+        unit: document.getElementById('gUnit').value,
+        startWeight: sw,
+        targetWeight: tw,
+        startDate: document.getElementById('gStartDate').value,
+        wakeTime: document.getElementById('gWake').value,
+        bedTime: document.getElementById('gBed').value
+      };
+      state.initialized = true;
+      saveState();
+      closeModal('goalModal');
+      renderAll();
+      toast('Quest plan updated!');
+    }
+    function openWorkoutModal() {
+      const w = WORKOUTS[workoutTypeForDay(state.selectedDay)];
+      document.getElementById('workoutModalTitle').textContent = w.title;
+      document.getElementById('workoutModalBody').innerHTML = `
+        <p class="muted"><strong>Warm-up:</strong> ${w.warmup}</p>
+        <ol style="padding-left:20px; line-height:1.7;">${w.items.map(i => `<li>${i}</li>`).join('')}</ol>
+      `;
+      openModal('workoutModal');
+    }
+    function openSyncModal() { openModal('syncModal'); }
+
+    /* Smart PWA Install Prompt & Service Worker */
+    let deferredPrompt = null;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) {
+        document.getElementById('installBanner').classList.add('show');
+        const btn = document.getElementById('installBtn');
+        btn.style.display = 'inline-flex';
+        btn.onclick = async () => {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          dismissInstallBanner();
+        };
+      }
+    });
+
+    if (isIOS && !isStandalone) {
+      document.getElementById('installBanner').classList.add('show');
+      document.getElementById('installText').textContent = 'On iPhone/iPad: tap the Share button in Safari, then choose "Add to Home Screen".';
+    }
+    function dismissInstallBanner() {
+      document.getElementById('installBanner').classList.remove('show');
+    }
+
+    window.addEventListener('load', () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      processUrlParams();
+      renderAll();
+      if (!state.initialized) openGoalModal();
+    });
+  </script>
+</body>
+</html>

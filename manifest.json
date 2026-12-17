@@ -1,0 +1,47 @@
+{
+  "name": "Metabolic Quest \u2014 Insulin & Fat Loss Tracker",
+  "short_name": "Metabolic Quest",
+  "description": "Adaptive treasure-map weight-loss tracker with 14-day metabolic reset, Dawn Effect, morning sunlight, post-meal walk tracker, and multi-month Phase 2/3 tracking.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#042f2e",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Start 10-Min Post-Meal Walk",
+      "short_name": "Post-Meal Walk",
+      "description": "Launch the 10-minute conversational walk timer",
+      "url": "./index.html?action=walk",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Log Today's Habits",
+      "short_name": "Today's Habits",
+      "description": "Jump straight to Phase 1 daily checklist",
+      "url": "./index.html?tab=phase1",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}
