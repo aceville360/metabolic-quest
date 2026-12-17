@@ -10,7 +10,8 @@
   <title>Metabolic Quest — Adaptive Weight-Loss &amp; Insulin Reset</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <style>
     :root {
       --bg: #f0fdfa;
@@ -127,6 +128,12 @@
     .muted { color: var(--muted); font-size: 0.88rem; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .shortcut-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+    .shortcut-row textarea {
+      flex: 1 1 280px; min-width: 0; height: 56px; min-height: 0; resize: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+    }
 
     .stat-box {
       background: var(--surface-2); border: 1px solid #e2e8f0;
@@ -323,13 +330,18 @@
           </div>
           <div class="progress-track"><div id="overallProgressBar" class="progress-fill"></div></div>
         </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="stat-box"><div class="stat-label" id="mapStepsLabel">Latest Synced Steps</div><div class="stat-value" id="mapSteps">--</div></div>
+          <div class="stat-box"><div class="stat-label" id="mapSleepLabel">Latest Synced Sleep</div><div class="stat-value" id="mapSleep">--</div></div>
+        </div>
+        <p id="mapSyncNote" class="muted" style="margin:8px 0 0;"></p>
       </div>
 
       <div class="card">
         <h2>🗺️ 3-Zone Treasure Map</h2>
         <div class="map-zone">
           <h3>Zone 1: 14-Day Metabolic Reset (Ignition)</h3>
-          <p class="muted">Complete all <strong>7 daily habits × 14 days (98/98)</strong> and log your <strong>Day 1, Day 7 &amp; Day 14 weight + waist (6/6)</strong> to unlock Phase 2.</p>
+          <p class="muted">Complete at least <strong>84 of 98 daily habit checkmarks (85%+)</strong> and log your <strong>Day 1, Day 7 &amp; Day 14 weight + waist (6/6)</strong> to unlock Phase 2.</p>
           <div id="mapStones" class="stones-grid"></div>
         </div>
 
@@ -394,7 +406,7 @@
       <div id="phase2LockedView" class="card" style="text-align:center; padding:32px 18px;">
         <div style="font-size:3rem;">🔒</div>
         <h2>Phase 2 &amp; 3 Expedition Locked</h2>
-        <p class="muted" id="phase2LockReason">Finish all 98/98 Phase 1 habits and 6/6 Day 1/7/14 body logs to unlock multi-month tracking, trend charts, and plateau detection.</p>
+        <p class="muted" id="phase2LockReason">Finish at least 84/98 Phase 1 habits (85%+) and 6/6 Day 1/7/14 body logs to unlock multi-month tracking, trend charts, and plateau detection.</p>
         <button class="btn btn-primary" onclick="switchTab('phase1')">Return to Phase 1</button>
       </div>
 
@@ -483,6 +495,14 @@
       <div class="card">
         <h2>📱 Phone Health Sync (1-Tap URL Bridge &amp; File Import)</h2>
         <p class="muted"><strong>1-Tap URL Bridge (iOS Apple Shortcuts / Android MacroDroid):</strong> Open your app URL with query parameters like <code>?steps=7500&amp;sleep=7.5&amp;weight=125&amp;waist=112</code> to auto-log health metrics straight into Metabolic Quest.</p>
+        <div style="padding:12px; border:1.5px solid var(--teal-100); background:var(--teal-50); border-radius:12px; margin:12px 0;">
+          <div style="font-weight:800; color:var(--teal-900); margin-bottom:4px;">🔗 Your 1-Click Shortcut URL</div>
+          <p class="muted" style="margin:0 0 8px;">This is your exact live app link with the latest synced values prefilled. Paste it into Apple Shortcuts or Android MacroDroid, then change the steps and sleep values in your automation.</p>
+          <div class="shortcut-row">
+            <textarea id="shortcutUrlInput" readonly rows="2" aria-label="Shortcut URL"></textarea>
+            <button class="btn btn-primary btn-sm" onclick="copyShortcutUrl()" style="align-self:flex-start;">📋 Copy Shortcut URL</button>
+          </div>
+        </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0;">
           <button class="btn btn-outline btn-sm" onclick="testUrlBridge()">🧪 Test URL Sync</button>
           <label class="btn btn-outline btn-sm" style="cursor:pointer;">
@@ -571,7 +591,7 @@
     <div class="modal" style="text-align:center;">
       <div style="font-size:3.5rem;">🏆🎉</div>
       <h2>Phase 1 Conquered — Phase 2 Unlocked!</h2>
-      <p class="muted">You completed all 98 metabolic habits and all 6 body logs. Your insulin sensitivity reset is complete—welcome to the Multi-Month Fat-Loss Expedition!</p>
+      <p class="muted">You completed at least 84 of 98 metabolic habits and all 6 body logs. Your insulin sensitivity reset is complete—welcome to the Multi-Month Fat-Loss Expedition!</p>
       <button class="btn btn-gold" onclick="closeModal('celebrateModal'); switchTab('phase2');">Enter Phase 2 &amp; 3 →</button>
     </div>
   </div>
@@ -599,6 +619,11 @@
       { id: 'cutoff', icon: '🌙', title: '3-Hour Pre-Bed Kitchen Cutoff', desc: 'Finish your last calorie at least 3 hours before bedtime so melatonin does not collide with digestion.' },
       { id: 'sleep', icon: '😴', title: 'Cortisol Shield (7+ Hours Sleep)', desc: 'Protect 7–8 hours of sleep to keep cortisol and next-day carb cravings low.' }
     ];
+
+    const PHASE1_TOTAL_HABITS = HABITS.length * 14; // 98
+    const PHASE1_REQUIRED_HABITS = Math.ceil(PHASE1_TOTAL_HABITS * 0.85); // 84
+    const PHASE1_REQUIRED_BODY_LOGS = 6;
+    const PUBLIC_APP_URL = 'https://aceville360.github.io/metabolic-quest/';
 
     const WORKOUTS = {
       gym: {
@@ -662,7 +687,7 @@
         },
         phase2Unlocked: false,
         phase2Logs: [], // [{ id, date, weight, waist, sleep, workouts, sunlight, zeroGraze, walks, dawn, maint }]
-        healthSync: { lastSteps: null, lastSleep: null, lastSyncAt: null }
+        healthSync: { lastSteps: null, lastSleep: null, lastSyncAt: null, lastSyncDate: null }
       };
     }
 
@@ -764,7 +789,7 @@
     function checkGateUnlock(showCelebration) {
       const habits = countPhase1Completed();
       const logs = countBodyLogsCompleted();
-      if (habits === 98 && logs === 6 && !state.phase2Unlocked) {
+      if (habits >= PHASE1_REQUIRED_HABITS && logs >= PHASE1_REQUIRED_BODY_LOGS && !state.phase2Unlocked) {
         state.phase2Unlocked = true;
         saveState();
         if (showCelebration) openModal('celebrateModal');
@@ -795,6 +820,7 @@
 
     /* Render All */
     function renderAll() {
+      if (!state.phase2Unlocked) checkGateUnlock(false);
       const g = state.goal;
       const plan = computeDynamicPlan();
       const currentW = getLatestWeight();
@@ -846,7 +872,7 @@
       document.getElementById('gateTitle').textContent = unlocked ? 'Gate 1 → 2 Unlocked!' : 'Gate 1 → 2 Treasure Lock';
       document.getElementById('gateStatus').textContent = unlocked
         ? 'Phase 1 conquered! Proceed to Phase 2 & 3 multi-month tracking.'
-        : `Habits: ${hDone}/98 · Body Logs: ${bDone}/6 — complete all to unlock Phase 2.`;
+        : `Habits: ${hDone}/${PHASE1_TOTAL_HABITS} (need ${PHASE1_REQUIRED_HABITS}, 85%+) · Body Logs: ${bDone}/6 — keep going to unlock Phase 2.`;
       const gateBtn = document.getElementById('gateActionBtn');
       gateBtn.textContent = unlocked ? 'Open Phase 2 & 3 →' : 'Continue Phase 1';
       gateBtn.onclick = () => switchTab(unlocked ? 'phase2' : 'phase1');
@@ -879,7 +905,7 @@
       `;
 
       const hDone = countPhase1Completed();
-      document.getElementById('phase1ProgressBadge').textContent = `${hDone} / 98 Habits`;
+      document.getElementById('phase1ProgressBadge').textContent = `${hDone} / ${PHASE1_TOTAL_HABITS} Habits`;
 
       const today = todayISO();
       const pillsEl = document.getElementById('dayPills');
@@ -960,7 +986,7 @@
       document.getElementById('phase2UnlockedView').style.display = unlocked ? 'block' : 'none';
       if (!unlocked) {
         document.getElementById('phase2LockReason').textContent =
-          `Progress: ${countPhase1Completed()}/98 habits and ${countBodyLogsCompleted()}/6 body logs. Finish Phase 1 to unlock multi-month tracking.`;
+          `Progress: ${countPhase1Completed()}/${PHASE1_TOTAL_HABITS} habits (need ${PHASE1_REQUIRED_HABITS}, 85%+) and ${countBodyLogsCompleted()}/6 body logs. Finish Phase 1 to unlock multi-month tracking.`;
         return;
       }
 
@@ -1283,6 +1309,7 @@
 
       if (synced.length) {
         state.healthSync.lastSyncAt = new Date().toLocaleString();
+        state.healthSync.lastSyncDate = todayISO();
         saveState();
         checkGateUnlock(true);
         toast(`Synced: ${synced.join(', ')}`);
@@ -1327,6 +1354,7 @@
             }
           }
           state.healthSync.lastSyncAt = new Date().toLocaleString();
+          state.healthSync.lastSyncDate = todayISO();
           saveState();
           renderAll();
           toast('Health file imported!');
@@ -1335,11 +1363,50 @@
       reader.readAsText(file);
     }
 
+    function buildShortcutUrl() {
+      const h = state.healthSync;
+      const url = new URL(PUBLIC_APP_URL);
+      url.searchParams.set('steps', String(h.lastSteps != null ? Math.round(h.lastSteps) : 7500));
+      url.searchParams.set('sleep', String(h.lastSleep != null ? h.lastSleep : 7.5));
+      return url.toString();
+    }
+
+    function renderShortcutUrl() {
+      const input = document.getElementById('shortcutUrlInput');
+      if (input) input.value = buildShortcutUrl();
+    }
+
+    async function copyShortcutUrl() {
+      const input = document.getElementById('shortcutUrlInput');
+      const url = buildShortcutUrl();
+      if (input) input.value = url;
+      try {
+        if (!navigator.clipboard) throw new Error('Clipboard API unavailable');
+        await navigator.clipboard.writeText(url);
+        toast('Shortcut URL copied!');
+      } catch (e) {
+        if (input) { input.focus(); input.select(); }
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch (err) {}
+        toast(copied ? 'Shortcut URL copied!' : 'URL selected — press Cmd/Ctrl+C to copy.');
+      }
+    }
+
     function renderHealthSyncStatus() {
       const h = state.healthSync;
+      const isToday = h.lastSyncDate === todayISO();
       document.getElementById('healthSyncLog').textContent = h.lastSyncAt
         ? `Last synced ${h.lastSyncAt} — Steps: ${h.lastSteps ?? '--'} | Sleep: ${h.lastSleep ?? '--'} hrs`
         : 'No phone health sync recorded yet.';
+
+      document.getElementById('mapStepsLabel').textContent = isToday ? "Today's Synced Steps" : 'Latest Synced Steps';
+      document.getElementById('mapSleepLabel').textContent = isToday ? "Today's Synced Sleep" : 'Latest Synced Sleep';
+      document.getElementById('mapSteps').textContent = h.lastSteps != null ? Number(h.lastSteps).toLocaleString() : '--';
+      document.getElementById('mapSleep').textContent = h.lastSleep != null ? `${h.lastSleep} hrs` : '--';
+      document.getElementById('mapSyncNote').textContent = h.lastSyncAt
+        ? `Health sync updated ${h.lastSyncAt}.`
+        : 'No phone health sync yet — open Walk & Sync to connect.';
+      renderShortcutUrl();
     }
 
     /* UTF-8 Safe Base64 Backup / Sync */
