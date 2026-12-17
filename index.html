@@ -600,9 +600,9 @@
         <h2>☁️ Cloud Account</h2>
         <button class="btn btn-sm btn-outline" onclick="closeModal('cloudModal')">✕</button>
       </div>
+      <div id="cloudAuthError" class="alert alert-danger" style="display:none;"></div>
       <div id="cloudSignedOutView">
         <p class="muted">Your progress stays on this device. Sign in to also keep a private cloud copy and use it on your other devices.</p>
-        <div id="cloudAuthError" class="alert alert-danger" style="display:none;"></div>
         <div id="cloudLoadingMsg" class="muted" style="margin:8px 0;">Checking cloud sign-in…</div>
         <div id="cloudAuthProviders" style="display:flex; flex-direction:column; gap:8px; margin:10px 0;"></div>
         <form id="cloudEmailForm" onsubmit="cloudEmailPasswordAuth(event, 'signin')">
@@ -617,7 +617,7 @@
             <button type="button" class="btn btn-outline" onclick="cloudEmailPasswordAuth(event, 'signup')">Create account</button>
           </div>
         </form>
-        <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="sendCloudPasswordReset()">Forgot password?</button>
+        <button type="button" id="cloudForgotBtn" class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="sendCloudPasswordReset()">Forgot password?</button>
         <p id="cloudEmailStatus" class="muted" role="status"></p>
         <p class="muted" style="margin-top:10px;">First time? Choose <strong>Create account</strong>. Local device storage is always kept as a fallback.</p>
       </div>
@@ -1821,13 +1821,14 @@
       const signedIn = !!(cloudSession && cloudSession.user);
       const question = signedIn
         ? 'Reset all Metabolic Quest data on this device and delete your cloud backup? This cannot be undone.'
-        : 'Reset all Metabolic Quest data on this device?';
+        : 'Reset all Metabolic Quest data on this device? Any cloud backup is kept.';
       if (!confirm(question)) return;
       if (signedIn) {
         cloudReady = false;
         clearTimeout(cloudPushTimer);
         cloudPushTimer = null;
         while (cloudSyncing) await new Promise(resolve => setTimeout(resolve, 100));
+        cloudSyncQueued = false;
         try {
           await deleteCloudState();
         } catch (e) {
@@ -1846,6 +1847,7 @@
       } finally {
         cloudApplyingRemote = false;
       }
+      setCloudMeta(null);
       cloudReady = signedIn;
       renderAll();
       closeModal('syncModal');
@@ -1985,6 +1987,8 @@
     let cloudAuthEventsBound = false;
     let cloudReady = false;
     let cloudSyncing = false;
+    let cloudSyncQueued = false;
+    let cloudEpoch = 0;
     let cloudApplyingRemote = false;
     let cloudPushTimer = null;
     let cloudPendingConflict = null;
@@ -2150,6 +2154,8 @@
       holder.style.display = holder.children.length ? 'flex' : 'none';
       const emailForm = document.getElementById('cloudEmailForm');
       if (emailForm) emailForm.style.display = cloudProviders.email ? 'block' : 'none';
+      const forgotBtn = document.getElementById('cloudForgotBtn');
+      if (forgotBtn) forgotBtn.style.display = cloudProviders.email ? 'inline-flex' : 'none';
     }
     async function loadCloudProviders() {
       try {
@@ -2171,6 +2177,8 @@
       const email = document.getElementById('cloudEmail');
       const password = document.getElementById('cloudPassword');
       if (emailForm) emailForm.style.display = cloudProviders.email ? 'block' : 'none';
+      const forgotBtn = document.getElementById('cloudForgotBtn');
+      if (forgotBtn) forgotBtn.style.display = cloudProviders.email ? 'inline-flex' : 'none';
       if (status) status.textContent = '';
       if (email) email.value = '';
       if (password) password.value = '';
@@ -2221,9 +2229,9 @@
         if (error) throw error;
         if (data && data.session) {
           await handleCloudSession(data.session, 'SIGNED_IN');
-          closeModal('cloudModal');
+          if (cloudSession && cloudSession.user) closeModal('cloudModal');
         } else if (mode === 'signup') {
-          if (status) status.textContent = 'Account created. Check your email to confirm it, then sign in.';
+          if (status) status.textContent = 'If this email already has an account, choose Sign in. Otherwise check your email to confirm your new account.';
         } else {
           if (status) status.textContent = 'Check your email to finish signing in.';
         }
@@ -2311,13 +2319,18 @@
         return;
       }
       cloudKnownAccessToken = null;
+      cloudEpoch++;
       cloudSession = null;
       cloudReady = false;
       cloudPendingConflict = null;
+      cloudSyncQueued = false;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = null;
       cloudRecoveryActive = false;
       const recoveryBox = document.getElementById('cloudRecoveryBox');
       if (recoveryBox) recoveryBox.style.display = 'none';
       closeModal('cloudConflictModal');
+      showCloudAuthError('');
       updateCloudUI();
       toast('Signed out. Local data remains on this device.');
     }
@@ -2338,12 +2351,13 @@
       if (error) throw error;
       return data || null;
     }
-    async function cloudUploadSnapshot(client, user, snapshot, hash) {
+    async function cloudUploadSnapshot(client, user, snapshot, hash, expectedEpoch) {
       const { data, error } = await client.from(CLOUD_TABLE)
         .upsert({ user_id: user.id, state: snapshot, schema_version: CLOUD_SCHEMA_VERSION }, { onConflict: 'user_id' })
         .select('updated_at')
         .single();
       if (error) throw error;
+      if (expectedEpoch !== undefined && expectedEpoch !== cloudEpoch) return data;
       setCloudMeta({
         userId: user.id,
         email: user.email || '',
@@ -2353,7 +2367,8 @@
       });
       return data;
     }
-    async function applyCloudRemoteState(remoteState, remoteUpdatedAt, user) {
+    async function applyCloudRemoteState(remoteState, remoteUpdatedAt, user, expectedEpoch) {
+      if (expectedEpoch !== undefined && expectedEpoch !== cloudEpoch) return false;
       cloudApplyingRemote = true;
       try {
         state = normalizeState(remoteState);
@@ -2366,6 +2381,7 @@
         cloudApplyingRemote = false;
       }
       const appliedHash = await cloudHash(buildCloudSnapshot());
+      if (expectedEpoch !== undefined && expectedEpoch !== cloudEpoch) return false;
       setCloudMeta({
         userId: user.id,
         email: user.email || '',
@@ -2376,6 +2392,7 @@
       cloudReady = true;
       renderAll();
       if (state.initialized) closeModal('goalModal');
+      return true;
     }
     function showCloudConflict(remoteState, remoteUpdatedAt, remoteHash) {
       if (!cloudSession || !cloudSession.user) return;
@@ -2423,13 +2440,19 @@
           toast('Cloud copy replaced with this device.');
         }
       } catch (err) {
-        showCloudAuthError(err && err.message ? err.message : 'Could not complete the cloud data choice.');
+        const message = err && err.message ? err.message : 'Could not complete the cloud data choice.';
+        toast(message);
+        showCloudAuthError(message);
       }
     }
     function scheduleCloudPush() {
       if (cloudApplyingRemote) return;
-      if (!cloudSession || !cloudSession.user || !cloudReady || cloudPendingConflict) return;
+      if (!cloudSession || !cloudSession.user || cloudPendingConflict) return;
       if (navigator.onLine === false) return;
+      if (!cloudReady) {
+        if (cloudSyncing) cloudSyncQueued = true;
+        return;
+      }
       clearTimeout(cloudPushTimer);
       cloudPushTimer = setTimeout(() => {
         cloudPushTimer = null;
@@ -2441,7 +2464,10 @@
         if (manual) toast('Sign in to use cloud sync.');
         return;
       }
-      if (cloudApplyingRemote) return;
+      if (cloudApplyingRemote) {
+        cloudSyncQueued = true;
+        return;
+      }
       if (cloudPendingConflict) {
         if (manual) {
           const text = document.getElementById('cloudConflictText');
@@ -2451,7 +2477,8 @@
         return;
       }
       if (cloudSyncing) {
-        if (manual) toast('Cloud sync is already running.');
+        cloudSyncQueued = true;
+        if (manual) toast('Cloud sync is already running. I’ll check again when it finishes.');
         return;
       }
       if (navigator.onLine === false) {
@@ -2459,12 +2486,14 @@
         updateCloudUI();
         return;
       }
+      const syncEpoch = cloudEpoch;
       cloudSyncing = true;
       updateCloudUI();
       try {
         const client = await ensureCloudClient();
         const { data: sessionData, error: sessionError } = await client.auth.getSession();
         if (sessionError) throw sessionError;
+        if (syncEpoch !== cloudEpoch) return;
         if (!sessionData.session || !sessionData.session.user) {
           cloudKnownAccessToken = null;
           cloudSession = null;
@@ -2477,17 +2506,20 @@
         cloudKnownAccessToken = cloudSession.access_token;
         const user = cloudSession.user;
         const row = await cloudFetchRow(client, user.id);
+        if (syncEpoch !== cloudEpoch) return;
         const localSnapshot = buildCloudSnapshot();
         const localHas = hasMeaningfulData(localSnapshot);
         const localHash = await cloudHash(localSnapshot);
         const remoteSnapshot = row ? normalizeState(row.state) : null;
         const remoteHas = row ? hasMeaningfulData(remoteSnapshot) : false;
         const remoteHash = row ? await cloudHash(remoteSnapshot) : null;
+        if (syncEpoch !== cloudEpoch) return;
         const meta = cloudMeta && cloudMeta.userId === user.id ? cloudMeta : null;
 
         if (!remoteHas) {
           if (localHas) {
-            await cloudUploadSnapshot(client, user, localSnapshot, localHash);
+            await cloudUploadSnapshot(client, user, localSnapshot, localHash, syncEpoch);
+            if (syncEpoch !== cloudEpoch) return;
           } else {
             setCloudMeta({
               userId: user.id,
@@ -2499,7 +2531,8 @@
           }
           cloudReady = true;
         } else if (!localHas) {
-          await applyCloudRemoteState(remoteSnapshot, row.updated_at, user);
+          const applied = await applyCloudRemoteState(remoteSnapshot, row.updated_at, user, syncEpoch);
+          if (!applied) return;
         } else if (localHash === remoteHash) {
           setCloudMeta({
             userId: user.id,
@@ -2512,9 +2545,11 @@
         } else if (!meta) {
           showCloudConflict(remoteSnapshot, row.updated_at, remoteHash);
         } else if (meta.lastSyncedHash === localHash) {
-          await applyCloudRemoteState(remoteSnapshot, row.updated_at, user);
+          const applied = await applyCloudRemoteState(remoteSnapshot, row.updated_at, user, syncEpoch);
+          if (!applied) return;
         } else if (meta.lastRemoteUpdatedAt === row.updated_at) {
-          await cloudUploadSnapshot(client, user, localSnapshot, localHash);
+          await cloudUploadSnapshot(client, user, localSnapshot, localHash, syncEpoch);
+          if (syncEpoch !== cloudEpoch) return;
           cloudReady = true;
         } else {
           showCloudConflict(remoteSnapshot, row.updated_at, remoteHash);
@@ -2525,6 +2560,12 @@
       } finally {
         cloudSyncing = false;
         updateCloudUI();
+        if (cloudSyncQueued) {
+          cloudSyncQueued = false;
+          if (cloudSession && cloudSession.user && !cloudPendingConflict && navigator.onLine !== false) {
+            window.setTimeout(() => { cloudSyncNow(false); }, 0);
+          }
+        }
       }
     }
     function ensureCloudAuthListener() {
@@ -2555,10 +2596,18 @@
         return;
       }
       cloudKnownAccessToken = token;
+      cloudEpoch++;
       cloudSession = session || null;
-      if (!cloudSession || !cloudSession.user) {
-        cloudReady = false;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = null;
+      cloudSyncQueued = false;
+      cloudReady = false;
+      cloudRecoveryActive = false;
+      if (cloudPendingConflict) {
         cloudPendingConflict = null;
+        closeModal('cloudConflictModal');
+      }
+      if (!cloudSession || !cloudSession.user) {
         closeModal('cloudConflictModal');
         updateCloudUI();
         return;
@@ -2621,7 +2670,7 @@
             if (!data.session && !authError) showCloudAuthError('That sign-in link is invalid or has expired. Request a new code.');
           }
           await handleCloudSession(data.session, authReturn ? 'AUTH_RETURN' : 'INIT');
-          if (authType === 'recovery' && data.session) showCloudRecoveryForm();
+          if (authType === 'recovery' && data.session && cloudSession && cloudSession.user) showCloudRecoveryForm();
         } catch (err) {
           cloudInitError = err && err.message ? err.message : 'Cloud sign-in is unavailable.';
           showCloudAuthError(cloudInitError);
