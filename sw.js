@@ -1,4 +1,4 @@
-const CACHE_NAME = 'metabolic-quest-v6';
+const CACHE_NAME = 'metabolic-quest-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,8 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './vendor/supabase-client.min.js'
 ];
 
 self.addEventListener('install', (event) => {

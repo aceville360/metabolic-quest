@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Metabolic Quest" />
   <title>Metabolic Quest — Adaptive Weight-Loss &amp; Insulin Reset</title>
+  <script defer src="./vendor/supabase-client.min.js"></script>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
@@ -284,6 +285,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button class="btn btn-ghost" onclick="openCloudModal()">☁️ Cloud</button>
         <button class="btn btn-ghost" onclick="openGoalModal()">⚙️ My Goal</button>
         <button class="btn btn-ghost" onclick="openSyncModal()">🔄 Backup / Sync</button>
       </div>
@@ -549,6 +551,7 @@
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
           <button type="submit" class="btn btn-primary">Save &amp; Build My Plan</button>
         </div>
+        <p class="muted" style="margin:10px 0 0;">Device-only mode works without an account. To sync between devices, create a cloud account later from ☁️ Cloud.</p>
       </form>
     </div>
   </div>
@@ -587,6 +590,72 @@
         <button class="btn btn-danger btn-sm" onclick="resetAllData()">🗑️ Reset All Data</button>
         <button class="btn btn-primary btn-sm" onclick="restoreFromCode()">Restore Code</button>
       </div>
+    </div>
+  </div>
+
+  <!-- CLOUD ACCOUNT MODAL -->
+  <div id="cloudModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>☁️ Cloud Account</h2>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('cloudModal')">✕</button>
+      </div>
+      <div id="cloudSignedOutView">
+        <p class="muted">Your progress stays on this device. Sign in to also keep a private cloud copy and use it on your other devices.</p>
+        <div id="cloudAuthError" class="alert alert-danger" style="display:none;"></div>
+        <div id="cloudLoadingMsg" class="muted" style="margin:8px 0;">Checking cloud sign-in…</div>
+        <div id="cloudAuthProviders" style="display:flex; flex-direction:column; gap:8px; margin:10px 0;"></div>
+        <form id="cloudEmailForm" onsubmit="cloudEmailPasswordAuth(event, 'signin')">
+          <label class="field">Email address
+            <input type="email" id="cloudEmail" autocomplete="email" placeholder="you@example.com" required />
+          </label>
+          <label class="field" style="margin-top:8px;">Password
+            <input type="password" id="cloudPassword" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required />
+          </label>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button type="submit" class="btn btn-primary">Sign in</button>
+            <button type="button" class="btn btn-outline" onclick="cloudEmailPasswordAuth(event, 'signup')">Create account</button>
+          </div>
+        </form>
+        <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="sendCloudPasswordReset()">Forgot password?</button>
+        <p id="cloudEmailStatus" class="muted" role="status"></p>
+        <p class="muted" style="margin-top:10px;">First time? Choose <strong>Create account</strong>. Local device storage is always kept as a fallback.</p>
+      </div>
+      <div id="cloudSignedInView" style="display:none;">
+        <p>Signed in as <strong id="cloudAccountEmail">--</strong></p>
+        <p id="cloudSyncStatus" class="muted" role="status"></p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;">
+          <button id="cloudSyncNowBtn" class="btn btn-primary btn-sm" onclick="cloudSyncNow(true)">🔄 Sync now</button>
+          <button id="cloudSignOutBtn" class="btn btn-danger btn-sm" onclick="cloudSignOut()">Sign out</button>
+        </div>
+        <div id="cloudRecoveryBox" style="display:none; margin:12px 0; padding:12px; background:#fffbeb; border:1px solid #fde68a; border-radius:12px;">
+          <h3 style="margin:0 0 6px; font-size:1rem;">Set a new password</h3>
+          <form id="cloudRecoveryForm" onsubmit="completeCloudPasswordReset(event)">
+            <label class="field">New password
+              <input type="password" id="cloudNewPassword" autocomplete="new-password" minlength="6" required />
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top:8px;">Save new password</button>
+          </form>
+        </div>
+        <p class="muted">Your cloud copy is stored in your private Supabase account. Signing out leaves the current copy on this device and does not delete your cloud backup.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOUD DATA CONFLICT MODAL -->
+  <div id="cloudConflictModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>☁️ Cloud data differs</h2>
+        <button class="btn btn-sm btn-outline" onclick="closeCloudConflict()">✕</button>
+      </div>
+      <p id="cloudConflictText" class="muted"></p>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary" onclick="resolveCloudConflict('cloud')">Use cloud data on this device</button>
+        <button class="btn btn-outline" onclick="resolveCloudConflict('device')">Replace cloud with this device</button>
+      </div>
+      <button class="btn btn-outline btn-sm" style="margin-top:12px;" onclick="downloadBackupJSON()">⬇️ Save a local backup first</button>
+      <p class="muted" style="margin:10px 0 0;">Nothing changes until you choose. Closing this window pauses cloud sync.</p>
     </div>
   </div>
 
@@ -633,6 +702,11 @@
     const WAIST_MAX = 300;
     const SLEEP_MAX = 24;
     const PUBLIC_APP_URL = 'https://aceville360.github.io/metabolic-quest/';
+    const CLOUD_URL = 'https://nvwbscqeyglervlzbouh.supabase.co';
+    const CLOUD_PUBLISHABLE_KEY = 'sb_publishable_ZFPWFaEOMhDmsNvsQixL0w_uvLx_GwA';
+    const CLOUD_TABLE = 'user_state';
+    const CLOUD_SCHEMA_VERSION = 1;
+    const CLOUD_META_KEY = 'metabolic_quest_cloud_v1';
 
     const WORKOUTS = {
       gym: {
@@ -838,6 +912,7 @@
 
     function saveState() {
       safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+      if (!cloudApplyingRemote) scheduleCloudPush();
     }
 
     function toast(msg) {
@@ -1493,6 +1568,8 @@
     }
 
     function processUrlParams() {
+      // Do not strip Supabase's auth callback parameters before the client can process them.
+      if (isCloudAuthReturn()) return;
       const params = new URLSearchParams(window.location.search);
       if (!params.toString()) return;
 
@@ -1740,13 +1817,40 @@
       reader.readAsText(file);
       e.target.value = '';
     }
-    function resetAllData() {
-      if (!confirm('Reset all Metabolic Quest data on this device?')) return;
-      state = defaultState();
-      saveState();
+    async function resetAllData() {
+      const signedIn = !!(cloudSession && cloudSession.user);
+      const question = signedIn
+        ? 'Reset all Metabolic Quest data on this device and delete your cloud backup? This cannot be undone.'
+        : 'Reset all Metabolic Quest data on this device?';
+      if (!confirm(question)) return;
+      if (signedIn) {
+        cloudReady = false;
+        clearTimeout(cloudPushTimer);
+        cloudPushTimer = null;
+        while (cloudSyncing) await new Promise(resolve => setTimeout(resolve, 100));
+        try {
+          await deleteCloudState();
+        } catch (e) {
+          toast('Could not delete your cloud backup. Nothing was reset.');
+          return;
+        }
+      }
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = null;
+      cloudPendingConflict = null;
+      closeModal('cloudConflictModal');
+      cloudApplyingRemote = true;
+      try {
+        state = defaultState();
+        saveState();
+      } finally {
+        cloudApplyingRemote = false;
+      }
+      cloudReady = signedIn;
       renderAll();
       closeModal('syncModal');
       openGoalModal();
+      updateCloudUI();
     }
 
     /* Modals & Navigation */
@@ -1873,6 +1977,670 @@
     }
     function openSyncModal() { openModal('syncModal'); }
 
+    /* === Optional Supabase cloud account === */
+    let cloudClient = null;
+    let cloudSession = null;
+    let cloudInitialized = false;
+    let cloudInitializing = null;
+    let cloudAuthEventsBound = false;
+    let cloudReady = false;
+    let cloudSyncing = false;
+    let cloudApplyingRemote = false;
+    let cloudPushTimer = null;
+    let cloudPendingConflict = null;
+    let cloudKnownAccessToken = null;
+    let cloudInitError = '';
+    let cloudRecoveryActive = false;
+    let cloudMeta = loadCloudMeta();
+    const cloudProviders = { email: true, google: false, github: false };
+
+    function cloudRedirectUrl() {
+      return new URL('./', window.location.href).href;
+    }
+    function isCloudAuthReturn() {
+      const q = window.location.search || '';
+      const h = window.location.hash || '';
+      return /[?&](code|token_hash|error|error_code|error_description|type)=/.test(q) ||
+             /[#&](access_token|refresh_token|provider_token|error|error_code|error_description|type)=/.test(h);
+    }
+    function cloudAuthErrorFromUrl() {
+      const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+      const queryParams = new URLSearchParams(window.location.search || '');
+      return hashParams.get('error_description') || hashParams.get('error') ||
+             queryParams.get('error_description') || queryParams.get('error') || '';
+    }
+    function cloudAuthTypeFromUrl() {
+      const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+      const queryParams = new URLSearchParams(window.location.search || '');
+      return hashParams.get('type') || queryParams.get('type') || '';
+    }
+    function clearCloudAuthUrl() {
+      if (!isCloudAuthReturn()) return;
+      try { window.history.replaceState({}, document.title, window.location.origin + window.location.pathname); } catch (e) {}
+    }
+    function loadCloudMeta() {
+      try {
+        const raw = window.localStorage.getItem(CLOUD_META_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !parsed.userId) return null;
+        return {
+          userId: String(parsed.userId),
+          email: typeof parsed.email === 'string' ? parsed.email : '',
+          lastSyncedHash: typeof parsed.lastSyncedHash === 'string' ? parsed.lastSyncedHash : null,
+          lastRemoteUpdatedAt: typeof parsed.lastRemoteUpdatedAt === 'string' ? parsed.lastRemoteUpdatedAt : null,
+          syncedAt: typeof parsed.syncedAt === 'string' ? parsed.syncedAt : null
+        };
+      } catch (e) { return null; }
+    }
+    function setCloudMeta(meta) {
+      cloudMeta = meta || null;
+      try {
+        if (cloudMeta) window.localStorage.setItem(CLOUD_META_KEY, JSON.stringify(cloudMeta));
+        else window.localStorage.removeItem(CLOUD_META_KEY);
+      } catch (e) {}
+    }
+    function hasMeaningfulData(s) {
+      if (!s) return false;
+      if (s.initialized || s.phase2Unlocked) return true;
+      if (Array.isArray(s.phase2Logs) && s.phase2Logs.length) return true;
+      if (s.phase1Habits && typeof s.phase1Habits === 'object') {
+        for (const day of Object.values(s.phase1Habits)) {
+          if (day && typeof day === 'object' && Object.values(day).some(Boolean)) return true;
+        }
+      }
+      if (s.bodyLogs && ['d1', 'd7', 'd14'].some(k => s.bodyLogs[k] && (s.bodyLogs[k].weight || s.bodyLogs[k].waist))) return true;
+      if (s.healthSync && (s.healthSync.lastSteps != null || s.healthSync.lastSleep != null || s.healthSync.lastSyncAt)) return true;
+      return false;
+    }
+    function buildCloudSnapshot() {
+      const s = normalizeState(state);
+      return {
+        initialized: s.initialized,
+        goal: s.goal,
+        phase1Habits: s.phase1Habits,
+        bodyLogs: s.bodyLogs,
+        phase2Unlocked: s.phase2Unlocked,
+        phase2Logs: s.phase2Logs.slice().sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id))),
+        healthSync: s.healthSync
+      };
+    }
+    function canonicalStringify(value) {
+      if (value === undefined) return 'null';
+      if (value === null || typeof value !== 'object') return JSON.stringify(value);
+      if (Array.isArray(value)) return '[' + value.map(canonicalStringify).join(',') + ']';
+      return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonicalStringify(value[k])).join(',') + '}';
+    }
+    function fallbackCloudHash(text) {
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'fnv1a-' + (h >>> 0).toString(16);
+    }
+    async function cloudHash(value) {
+      const text = canonicalStringify(value);
+      if (window.crypto && window.crypto.subtle) {
+        const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      return fallbackCloudHash(text);
+    }
+    async function ensureCloudClient() {
+      if (cloudClient) return cloudClient;
+      if (typeof window.MQCreateSupabaseClient !== 'function') {
+        throw new Error('Cloud sign-in library is unavailable. Please reload the app.');
+      }
+      cloudClient = window.MQCreateSupabaseClient(CLOUD_URL, CLOUD_PUBLISHABLE_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      return cloudClient;
+    }
+    function showCloudAuthError(message) {
+      const el = document.getElementById('cloudAuthError');
+      if (!el) return;
+      if (!message) { el.style.display = 'none'; el.textContent = ''; return; }
+      el.textContent = message;
+      el.style.display = 'block';
+    }
+    function cloudStatusText() {
+      if (!cloudSession || !cloudSession.user) return '';
+      if (cloudSyncing) return 'Syncing with your cloud account…';
+      if (cloudPendingConflict) return 'Sync paused — choose which copy to keep.';
+      if (navigator.onLine === false) return 'Offline. Changes stay on this device and will sync when you reconnect.';
+      if (!cloudReady) return 'Checking your cloud copy…';
+      if (cloudMeta && cloudMeta.userId === cloudSession.user.id && cloudMeta.syncedAt) {
+        return 'Last synced ' + new Date(cloudMeta.syncedAt).toLocaleString() + '.';
+      }
+      return 'Cloud sync is active.';
+    }
+    function updateCloudUI() {
+      const outView = document.getElementById('cloudSignedOutView');
+      const inView = document.getElementById('cloudSignedInView');
+      if (!outView || !inView) return;
+      const signedIn = !!(cloudSession && cloudSession.user);
+      outView.style.display = signedIn ? 'none' : 'block';
+      inView.style.display = signedIn ? 'block' : 'none';
+      const loading = document.getElementById('cloudLoadingMsg');
+      if (loading) loading.style.display = cloudInitialized ? 'none' : 'block';
+      if (signedIn) {
+        const emailEl = document.getElementById('cloudAccountEmail');
+        if (emailEl) emailEl.textContent = cloudSession.user.email || 'your account';
+        const statusEl = document.getElementById('cloudSyncStatus');
+        if (statusEl) statusEl.textContent = cloudStatusText();
+        const syncBtn = document.getElementById('cloudSyncNowBtn');
+        if (syncBtn) syncBtn.disabled = cloudSyncing;
+      }
+    }
+    function renderCloudProviderButtons() {
+      const holder = document.getElementById('cloudAuthProviders');
+      if (!holder) return;
+      holder.innerHTML = '';
+      const addButton = (provider, label) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-outline';
+        btn.textContent = label;
+        btn.onclick = () => startCloudOAuth(provider);
+        holder.appendChild(btn);
+      };
+      if (cloudProviders.google) addButton('google', 'Continue with Google');
+      if (cloudProviders.github) addButton('github', 'Continue with GitHub');
+      holder.style.display = holder.children.length ? 'flex' : 'none';
+      const emailForm = document.getElementById('cloudEmailForm');
+      if (emailForm) emailForm.style.display = cloudProviders.email ? 'block' : 'none';
+    }
+    async function loadCloudProviders() {
+      try {
+        const res = await fetch(CLOUD_URL + '/auth/v1/settings', { headers: { apikey: CLOUD_PUBLISHABLE_KEY }, cache: 'no-store' });
+        if (!res.ok) throw new Error('settings');
+        const settings = await res.json();
+        const external = settings && settings.external ? settings.external : {};
+        cloudProviders.email = external.email !== false;
+        cloudProviders.google = external.google === true;
+        cloudProviders.github = external.github === true;
+      } catch (e) {
+        // Keep the current defaults; email sign-in still works without this request.
+      }
+      renderCloudProviderButtons();
+    }
+    function resetCloudEmailForm() {
+      const emailForm = document.getElementById('cloudEmailForm');
+      const status = document.getElementById('cloudEmailStatus');
+      const email = document.getElementById('cloudEmail');
+      const password = document.getElementById('cloudPassword');
+      if (emailForm) emailForm.style.display = cloudProviders.email ? 'block' : 'none';
+      if (status) status.textContent = '';
+      if (email) email.value = '';
+      if (password) password.value = '';
+      const recoveryBox = document.getElementById('cloudRecoveryBox');
+      const newPassword = document.getElementById('cloudNewPassword');
+      if (recoveryBox && !cloudRecoveryActive) recoveryBox.style.display = 'none';
+      if (newPassword && !cloudRecoveryActive) newPassword.value = '';
+    }
+    async function openCloudModal() {
+      openModal('cloudModal');
+      clearCloudAuthError();
+      updateCloudUI();
+      try { await initCloud(); } catch (e) {}
+      updateCloudUI();
+      loadCloudProviders();
+    }
+    function clearCloudAuthError() { showCloudAuthError(''); }
+    function friendlyCloudAuthError(err) {
+      const message = err && err.message ? err.message : 'Sign-in failed.';
+      if (/Invalid login credentials/i.test(message)) return 'Incorrect email or password.';
+      if (/User already registered/i.test(message)) return 'An account with this email already exists. Sign in instead.';
+      if (/Email not confirmed/i.test(message)) return 'Check your email for a confirmation link, then try signing in.';
+      return message;
+    }
+    async function cloudEmailPasswordAuth(e, mode) {
+      if (e && e.preventDefault) e.preventDefault();
+      const form = document.getElementById('cloudEmailForm');
+      if (form && !form.reportValidity()) return;
+      const email = document.getElementById('cloudEmail').value.trim().toLowerCase();
+      const password = document.getElementById('cloudPassword').value;
+      if (!email || password.length < 6) {
+        showCloudAuthError('Enter an email and a password of at least 6 characters.');
+        return;
+      }
+      clearCloudAuthError();
+      const status = document.getElementById('cloudEmailStatus');
+      const buttons = form ? Array.from(form.querySelectorAll('button')) : [];
+      buttons.forEach(btn => { btn.disabled = true; });
+      if (status) status.textContent = mode === 'signup' ? 'Creating your account…' : 'Signing in…';
+      try {
+        const client = await ensureCloudClient();
+        let data, error;
+        if (mode === 'signup') {
+          ({ data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: cloudRedirectUrl() } }));
+        } else {
+          ({ data, error } = await client.auth.signInWithPassword({ email, password }));
+        }
+        if (error) throw error;
+        if (data && data.session) {
+          await handleCloudSession(data.session, 'SIGNED_IN');
+          closeModal('cloudModal');
+        } else if (mode === 'signup') {
+          if (status) status.textContent = 'Account created. Check your email to confirm it, then sign in.';
+        } else {
+          if (status) status.textContent = 'Check your email to finish signing in.';
+        }
+      } catch (err) {
+        if (status) status.textContent = '';
+        showCloudAuthError(friendlyCloudAuthError(err));
+      } finally {
+        buttons.forEach(btn => { btn.disabled = false; });
+      }
+    }
+    async function sendCloudPasswordReset() {
+      const email = document.getElementById('cloudEmail').value.trim().toLowerCase();
+      if (!email) {
+        showCloudAuthError('Enter your account email first.');
+        document.getElementById('cloudEmail').focus();
+        return;
+      }
+      clearCloudAuthError();
+      const status = document.getElementById('cloudEmailStatus');
+      if (status) status.textContent = 'Sending a password reset link…';
+      try {
+        const client = await ensureCloudClient();
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: cloudRedirectUrl() });
+        if (error) throw error;
+        if (status) status.textContent = 'If that email has an account, a password reset link is on its way. Check your inbox and spam folder.';
+      } catch (err) {
+        if (status) status.textContent = '';
+        showCloudAuthError(err && err.message ? err.message : 'Could not send the password reset email.');
+      }
+    }
+    async function completeCloudPasswordReset(e) {
+      e.preventDefault();
+      const input = document.getElementById('cloudNewPassword');
+      const password = input ? input.value : '';
+      if (password.length < 6) {
+        showCloudAuthError('Enter a new password of at least 6 characters.');
+        return;
+      }
+      clearCloudAuthError();
+      const button = e.currentTarget.querySelector('button[type="submit"]');
+      if (button) button.disabled = true;
+      try {
+        const client = await ensureCloudClient();
+        const { error } = await client.auth.updateUser({ password });
+        if (error) throw error;
+        cloudRecoveryActive = false;
+        const box = document.getElementById('cloudRecoveryBox');
+        if (box) box.style.display = 'none';
+        if (input) input.value = '';
+        toast('Password updated. Use your new password next time you sign in.');
+      } catch (err) {
+        showCloudAuthError(err && err.message ? err.message : 'Could not update your password. Request a new reset link and try again.');
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }
+    function showCloudRecoveryForm() {
+      cloudRecoveryActive = true;
+      openModal('cloudModal');
+      updateCloudUI();
+      const box = document.getElementById('cloudRecoveryBox');
+      if (box) box.style.display = 'block';
+      const input = document.getElementById('cloudNewPassword');
+      if (input) input.focus();
+    }
+    async function startCloudOAuth(provider) {
+      clearCloudAuthError();
+      try {
+        const client = await ensureCloudClient();
+        const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: cloudRedirectUrl() } });
+        if (error) throw error;
+      } catch (err) {
+        showCloudAuthError(err && err.message ? err.message : 'Could not start sign-in.');
+      }
+    }
+    async function cloudSignOut() {
+      if (!cloudSession) return;
+      if (!confirm('Sign out of cloud sync? Your local data will stay on this device, and your cloud backup will remain in your account.')) return;
+      try {
+        const client = await ensureCloudClient();
+        const { error } = await client.auth.signOut({ scope: 'local' });
+        if (error) throw error;
+      } catch (err) {
+        showCloudAuthError(err && err.message ? err.message : 'Could not sign out. Check your connection and try again.');
+        return;
+      }
+      cloudKnownAccessToken = null;
+      cloudSession = null;
+      cloudReady = false;
+      cloudPendingConflict = null;
+      cloudRecoveryActive = false;
+      const recoveryBox = document.getElementById('cloudRecoveryBox');
+      if (recoveryBox) recoveryBox.style.display = 'none';
+      closeModal('cloudConflictModal');
+      updateCloudUI();
+      toast('Signed out. Local data remains on this device.');
+    }
+    async function deleteCloudState() {
+      if (!cloudSession || !cloudSession.user) return;
+      const client = await ensureCloudClient();
+      const { error } = await client.from(CLOUD_TABLE).delete().eq('user_id', cloudSession.user.id);
+      if (error) throw error;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = null;
+      setCloudMeta(null);
+    }
+    async function cloudFetchRow(client, userId) {
+      const { data, error } = await client.from(CLOUD_TABLE)
+        .select('state,updated_at,schema_version')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      return data || null;
+    }
+    async function cloudUploadSnapshot(client, user, snapshot, hash) {
+      const { data, error } = await client.from(CLOUD_TABLE)
+        .upsert({ user_id: user.id, state: snapshot, schema_version: CLOUD_SCHEMA_VERSION }, { onConflict: 'user_id' })
+        .select('updated_at')
+        .single();
+      if (error) throw error;
+      setCloudMeta({
+        userId: user.id,
+        email: user.email || '',
+        lastSyncedHash: hash,
+        lastRemoteUpdatedAt: data.updated_at,
+        syncedAt: new Date().toISOString()
+      });
+      return data;
+    }
+    async function applyCloudRemoteState(remoteState, remoteUpdatedAt, user) {
+      cloudApplyingRemote = true;
+      try {
+        state = normalizeState(remoteState);
+        const today = todayISO();
+        state.lastOpenedDate = today;
+        const planDay = getPlanDayForDate(today);
+        if (planDay !== null && planDay >= 1 && planDay <= 14) state.selectedDay = planDay;
+        saveState();
+      } finally {
+        cloudApplyingRemote = false;
+      }
+      const appliedHash = await cloudHash(buildCloudSnapshot());
+      setCloudMeta({
+        userId: user.id,
+        email: user.email || '',
+        lastSyncedHash: appliedHash,
+        lastRemoteUpdatedAt: remoteUpdatedAt || null,
+        syncedAt: new Date().toISOString()
+      });
+      cloudReady = true;
+      renderAll();
+      if (state.initialized) closeModal('goalModal');
+    }
+    function showCloudConflict(remoteState, remoteUpdatedAt, remoteHash) {
+      if (!cloudSession || !cloudSession.user) return;
+      cloudPendingConflict = {
+        userId: cloudSession.user.id,
+        remoteState,
+        remoteUpdatedAt,
+        remoteHash
+      };
+      cloudReady = false;
+      const text = 'The copy in your cloud account and the copy on this device are different. Nothing has been overwritten. Choose which copy to keep.';
+      const el = document.getElementById('cloudConflictText');
+      if (el) {
+        const when = remoteUpdatedAt ? ' Cloud copy updated: ' + new Date(remoteUpdatedAt).toLocaleString() + '.' : '';
+        el.textContent = text + when;
+      }
+      openModal('cloudConflictModal');
+      updateCloudUI();
+    }
+    function closeCloudConflict() {
+      closeModal('cloudConflictModal');
+      updateCloudUI();
+    }
+    async function resolveCloudConflict(choice) {
+      const pending = cloudPendingConflict;
+      if (!pending || !cloudSession || !cloudSession.user) return;
+      if (pending.userId !== cloudSession.user.id) return;
+      const client = await ensureCloudClient();
+      const user = cloudSession.user;
+      try {
+        if (choice === 'cloud') {
+          await applyCloudRemoteState(pending.remoteState, pending.remoteUpdatedAt, user);
+          cloudPendingConflict = null;
+          closeModal('cloudConflictModal');
+          updateCloudUI();
+          toast('Cloud data loaded on this device.');
+        } else if (choice === 'device') {
+          const snapshot = buildCloudSnapshot();
+          const hash = await cloudHash(snapshot);
+          await cloudUploadSnapshot(client, user, snapshot, hash);
+          cloudPendingConflict = null;
+          cloudReady = true;
+          closeModal('cloudConflictModal');
+          updateCloudUI();
+          toast('Cloud copy replaced with this device.');
+        }
+      } catch (err) {
+        showCloudAuthError(err && err.message ? err.message : 'Could not complete the cloud data choice.');
+      }
+    }
+    function scheduleCloudPush() {
+      if (cloudApplyingRemote) return;
+      if (!cloudSession || !cloudSession.user || !cloudReady || cloudPendingConflict) return;
+      if (navigator.onLine === false) return;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => {
+        cloudPushTimer = null;
+        cloudSyncNow(false);
+      }, 1400);
+    }
+    async function cloudSyncNow(manual) {
+      if (!cloudSession || !cloudSession.user) {
+        if (manual) toast('Sign in to use cloud sync.');
+        return;
+      }
+      if (cloudApplyingRemote) return;
+      if (cloudPendingConflict) {
+        if (manual) {
+          const text = document.getElementById('cloudConflictText');
+          if (text) text.textContent = 'The copy in your cloud account and the copy on this device are different. Nothing has been overwritten. Choose which copy to keep.';
+          openModal('cloudConflictModal');
+        }
+        return;
+      }
+      if (cloudSyncing) {
+        if (manual) toast('Cloud sync is already running.');
+        return;
+      }
+      if (navigator.onLine === false) {
+        if (manual) toast('You are offline. Changes will sync when you reconnect.');
+        updateCloudUI();
+        return;
+      }
+      cloudSyncing = true;
+      updateCloudUI();
+      try {
+        const client = await ensureCloudClient();
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!sessionData.session || !sessionData.session.user) {
+          cloudKnownAccessToken = null;
+          cloudSession = null;
+          cloudReady = false;
+          updateCloudUI();
+          if (manual) toast('Sign in to use cloud sync.');
+          return;
+        }
+        cloudSession = sessionData.session;
+        cloudKnownAccessToken = cloudSession.access_token;
+        const user = cloudSession.user;
+        const row = await cloudFetchRow(client, user.id);
+        const localSnapshot = buildCloudSnapshot();
+        const localHas = hasMeaningfulData(localSnapshot);
+        const localHash = await cloudHash(localSnapshot);
+        const remoteSnapshot = row ? normalizeState(row.state) : null;
+        const remoteHas = row ? hasMeaningfulData(remoteSnapshot) : false;
+        const remoteHash = row ? await cloudHash(remoteSnapshot) : null;
+        const meta = cloudMeta && cloudMeta.userId === user.id ? cloudMeta : null;
+
+        if (!remoteHas) {
+          if (localHas) {
+            await cloudUploadSnapshot(client, user, localSnapshot, localHash);
+          } else {
+            setCloudMeta({
+              userId: user.id,
+              email: user.email || '',
+              lastSyncedHash: localHash,
+              lastRemoteUpdatedAt: row ? row.updated_at : null,
+              syncedAt: new Date().toISOString()
+            });
+          }
+          cloudReady = true;
+        } else if (!localHas) {
+          await applyCloudRemoteState(remoteSnapshot, row.updated_at, user);
+        } else if (localHash === remoteHash) {
+          setCloudMeta({
+            userId: user.id,
+            email: user.email || '',
+            lastSyncedHash: localHash,
+            lastRemoteUpdatedAt: row.updated_at,
+            syncedAt: new Date().toISOString()
+          });
+          cloudReady = true;
+        } else if (!meta) {
+          showCloudConflict(remoteSnapshot, row.updated_at, remoteHash);
+        } else if (meta.lastSyncedHash === localHash) {
+          await applyCloudRemoteState(remoteSnapshot, row.updated_at, user);
+        } else if (meta.lastRemoteUpdatedAt === row.updated_at) {
+          await cloudUploadSnapshot(client, user, localSnapshot, localHash);
+          cloudReady = true;
+        } else {
+          showCloudConflict(remoteSnapshot, row.updated_at, remoteHash);
+        }
+      } catch (err) {
+        if (manual) toast('Cloud sync failed. Your data is still safe on this device.');
+        console.warn('Cloud sync failed:', err && err.message ? err.message : err);
+      } finally {
+        cloudSyncing = false;
+        updateCloudUI();
+      }
+    }
+    function ensureCloudAuthListener() {
+      if (cloudAuthEventsBound || !cloudClient) return;
+      cloudAuthEventsBound = true;
+      cloudClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+          window.setTimeout(() => {
+            handleCloudSession(session, event).catch(err => {
+              console.warn('Cloud account error:', err && err.message ? err.message : err);
+              updateCloudUI();
+            });
+          }, 0);
+        } else if (event === 'TOKEN_REFRESHED') {
+          cloudSession = session || null;
+          cloudKnownAccessToken = cloudSession ? cloudSession.access_token : null;
+          updateCloudUI();
+        } else if (event === 'PASSWORD_RECOVERY') {
+          window.setTimeout(() => { showCloudRecoveryForm(); }, 0);
+        }
+      });
+    }
+    async function handleCloudSession(session, event) {
+      const token = session && session.access_token ? session.access_token : null;
+      if (session && token && cloudKnownAccessToken === token) {
+        cloudSession = session;
+        updateCloudUI();
+        return;
+      }
+      cloudKnownAccessToken = token;
+      cloudSession = session || null;
+      if (!cloudSession || !cloudSession.user) {
+        cloudReady = false;
+        cloudPendingConflict = null;
+        closeModal('cloudConflictModal');
+        updateCloudUI();
+        return;
+      }
+      resetCloudEmailForm();
+      updateCloudUI();
+
+      const user = cloudSession.user;
+      if (cloudMeta && cloudMeta.userId && cloudMeta.userId !== user.id) {
+        if (hasMeaningfulData(state)) {
+          const previous = cloudMeta.email || 'another account';
+          const next = user.email || 'this account';
+          const proceed = confirm(
+            'This device contains local data linked to another account (' + previous + '). ' +
+            'Signing in as ' + next + ' will replace the local data with this account\'s cloud copy or a blank plan. ' +
+            'The old local data will not be uploaded. A local backup will be downloaded first. Continue?'
+          );
+          if (!proceed) {
+            try { await cloudClient.auth.signOut({ scope: 'local' }); } catch (e) {}
+            cloudKnownAccessToken = null;
+            cloudSession = null;
+            cloudReady = false;
+            updateCloudUI();
+            toast('Sign-in cancelled. Local data was kept.');
+            return;
+          }
+          downloadBackupJSON();
+          setCloudMeta(null);
+          cloudReady = false;
+          state = defaultState();
+          state.lastOpenedDate = todayISO();
+          cloudApplyingRemote = true;
+          try { saveState(); } finally { cloudApplyingRemote = false; }
+          renderAll();
+        } else {
+          setCloudMeta(null);
+        }
+      }
+      await cloudSyncNow(false);
+      if (!state.initialized) openGoalModal();
+      if (event === 'SIGNED_IN' || event === 'AUTH_RETURN') {
+        toast('Signed in as ' + (user.email || 'your account') + '.');
+      }
+    }
+    async function initCloud() {
+      if (cloudInitialized) return;
+      if (cloudInitializing) return cloudInitializing;
+      const authReturn = isCloudAuthReturn();
+      const authType = cloudAuthTypeFromUrl();
+      const authError = cloudAuthErrorFromUrl();
+      cloudInitializing = (async () => {
+        try {
+          const client = await ensureCloudClient();
+          const { data, error } = await client.auth.getSession();
+          if (error) throw error;
+          ensureCloudAuthListener();
+          if (authReturn) {
+            if (authError) showCloudAuthError(authError);
+            clearCloudAuthUrl();
+            if (!data.session && !authError) showCloudAuthError('That sign-in link is invalid or has expired. Request a new code.');
+          }
+          await handleCloudSession(data.session, authReturn ? 'AUTH_RETURN' : 'INIT');
+          if (authType === 'recovery' && data.session) showCloudRecoveryForm();
+        } catch (err) {
+          cloudInitError = err && err.message ? err.message : 'Cloud sign-in is unavailable.';
+          showCloudAuthError(cloudInitError);
+          if (authReturn) clearCloudAuthUrl();
+          if (authReturn) toast('Sign-in could not complete. Open ☁️ Cloud to try again.');
+        } finally {
+          cloudInitialized = true;
+          cloudInitializing = null;
+          updateCloudUI();
+        }
+      })();
+      return cloudInitializing;
+    }
+    window.addEventListener('online', () => {
+      if (cloudSession) cloudSyncNow(false);
+      updateCloudUI();
+    });
+    window.addEventListener('offline', updateCloudUI);
+
     /* Smart PWA Install Prompt & Service Worker */
     let deferredPrompt = null;
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -1906,14 +2674,22 @@
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
+      const cloudAuthReturn = isCloudAuthReturn();
       processUrlParams();
       syncSelectedDayForToday();
       renderAll();
-      if (!state.initialized) openGoalModal();
+      if (!state.initialized && !cloudAuthReturn) openGoalModal();
+      const cloudInitPromise = initCloud();
+      if (cloudAuthReturn) {
+        Promise.resolve(cloudInitPromise).finally(() => {
+          if (!state.initialized && !document.getElementById('goalModal').classList.contains('open')) openGoalModal();
+        });
+      }
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return;
       if (syncSelectedDayForToday()) renderAll();
+      if (cloudSession && cloudReady && !cloudPendingConflict) cloudSyncNow(false);
     });
   </script>
 </body>

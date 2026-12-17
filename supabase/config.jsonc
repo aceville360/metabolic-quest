@@ -285,13 +285,6 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
-      "template": {
-        "magic_link": {
-          "subject": "Your Metabolic Quest sign-in code",
-          "content_path": "./supabase/templates/magic_link.html"
-        }
-      },
-
       // Use a production-ready SMTP server
       // "smtp": {
       //   "enabled": true,
