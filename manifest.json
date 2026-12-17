@@ -1,7 +1,7 @@
 {
-  "name": "Metabolic Quest \u2014 Insulin & Fat Loss Tracker",
+  "name": "Metabolic Quest — Insulin & Fat Loss Tracker",
   "short_name": "Metabolic Quest",
-  "description": "Adaptive treasure-map weight-loss tracker with 14-day metabolic reset, Dawn Effect, morning sunlight, post-meal walk tracker, and multi-month Phase 2/3 tracking.",
+  "description": "Adaptive weight-loss tracker with a 14-day metabolic reset, smart food and calorie logging, daily weigh-ins, streak reminders, and multi-month Phase 2/3 tracking.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -47,6 +47,19 @@
       "short_name": "Today's Habits",
       "description": "Jump straight to Phase 1 daily checklist",
       "url": "./index.html?tab=phase1",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Log Food & Weigh In",
+      "short_name": "Log Food",
+      "description": "Open the smart food log, daily weigh-in and streak",
+      "url": "./index.html?tab=food",
       "icons": [
         {
           "src": "./icon-192.png",

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'metabolic-quest-v8';
+const CACHE_NAME = 'metabolic-quest-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -50,4 +50,20 @@ self.addEventListener('fetch', (event) => {
           .then((cached) => cached || caches.match('./index.html', { ignoreSearch: true }))
       )
   );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  const notification = event.notification;
+  notification.close();
+  const targetUrl = new URL((notification.data && notification.data.url) || './?tab=food', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const local = all.find((client) => client.url.startsWith(self.registration.scope));
+    if (local) {
+      local.postMessage({ type: 'mq-open-food' });
+      if ('focus' in local) return local.focus();
+      return;
+    }
+    if (clients.openWindow) return clients.openWindow(targetUrl);
+  })());
 });
