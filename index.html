@@ -126,6 +126,7 @@
     .card h2 { margin: 0 0 8px; font-size: 1.12rem; color: var(--teal-900); }
     .card h3 { margin: 0 0 6px; font-size: 1rem; color: var(--teal-800); }
     .muted { color: var(--muted); font-size: 0.88rem; }
+    code { overflow-wrap: anywhere; word-break: break-word; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .shortcut-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
@@ -422,13 +423,14 @@
 
         <div class="card">
           <h2>📝 Weekly Check-In Logger</h2>
+          <p class="muted">Log as often as you like—normally once a week. Re-entering the same date updates that check-in instead of duplicating it.</p>
           <form id="phase2Form" onsubmit="addPhase2Log(event)">
             <div class="form-row">
               <label class="field">Date<input type="date" id="p2Date" required /></label>
-              <label class="field">Weight (<span class="unit-label">kg</span>)<input type="number" step="0.1" id="p2Weight" required /></label>
-              <label class="field">Waist (cm)<input type="number" step="0.1" id="p2Waist" required /></label>
-              <label class="field">Avg Sleep (hrs/night)<input type="number" step="0.1" min="0" max="16" id="p2Sleep" value="7.5" required /></label>
-              <label class="field">Strength Workouts (0–3)<input type="number" min="0" max="7" id="p2Workouts" value="3" required /></label>
+              <label class="field">Weight (<span class="unit-label">kg</span>)<input type="number" step="0.1" min="20" max="1500" id="p2Weight" required /></label>
+              <label class="field">Waist (cm)<input type="number" step="0.1" min="30" max="300" id="p2Waist" required /></label>
+              <label class="field">Avg Sleep (hrs/night)<input type="number" step="0.1" min="0" max="24" id="p2Sleep" value="7.5" required /></label>
+              <label class="field">Strength Workouts (0–3)<input type="number" min="0" max="3" id="p2Workouts" value="3" required /></label>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:12px; font-size:0.86rem;">
               <label><input type="checkbox" id="p2Sunlight" checked /> ☀️ Morning Sunlight</label>
@@ -495,6 +497,7 @@
       <div class="card">
         <h2>📱 Phone Health Sync (1-Tap URL Bridge &amp; File Import)</h2>
         <p class="muted"><strong>1-Tap URL Bridge (iOS Apple Shortcuts / Android MacroDroid):</strong> Open your app URL with query parameters like <code>?steps=7500&amp;sleep=7.5&amp;weight=125&amp;waist=112</code> to auto-log health metrics straight into Metabolic Quest.</p>
+        <p class="muted">In Phase 2, synced weight and waist update today's check-in. During Phase 1, they fill the next empty Day 1, Day 7, or Day 14 checkpoint.</p>
         <div style="padding:12px; border:1.5px solid var(--teal-100); background:var(--teal-50); border-radius:12px; margin:12px 0;">
           <div style="font-weight:800; color:var(--teal-900); margin-bottom:4px;">🔗 Your 1-Click Shortcut URL</div>
           <p class="muted" style="margin:0 0 8px;">This is your exact live app link with the latest synced values prefilled. Paste it into Apple Shortcuts or Android MacroDroid, then change the steps and sleep values in your automation.</p>
@@ -524,18 +527,19 @@
       </div>
       <form id="goalForm" onsubmit="saveGoalForm(event)">
         <div class="form-row">
-          <label class="field">Your Name<input type="text" id="gName" placeholder="e.g. Sankara" required /></label>
+          <label class="field">Your Name<input type="text" id="gName" placeholder="e.g. Alex" maxlength="80" required /></label>
           <label class="field">Weight Unit
-            <select id="gUnit">
+            <select id="gUnit" onchange="handleGoalUnitChange()">
               <option value="kg">Kilograms (kg)</option>
               <option value="lbs">Pounds (lbs)</option>
             </select>
           </label>
         </div>
         <div class="form-row">
-          <label class="field">Starting Weight<input type="number" step="0.1" id="gStartWeight" required /></label>
-          <label class="field">Target Weight<input type="number" step="0.1" id="gTargetWeight" required /></label>
+          <label class="field">Starting Weight (<span class="goal-unit-label">kg</span>)<input type="number" step="0.1" min="20" max="1500" id="gStartWeight" required /></label>
+          <label class="field">Target Weight (<span class="goal-unit-label">kg</span>)<input type="number" step="0.1" min="20" max="1500" id="gTargetWeight" required /></label>
         </div>
+        <p class="muted" style="margin:0 0 10px;">Changing the weight unit converts your goal and all saved weights automatically.</p>
         <div class="form-row">
           <label class="field">Phase 1 Start Date<input type="date" id="gStartDate" required /></label>
           <label class="field">Target Wake Time<input type="time" id="gWake" required /></label>
@@ -623,6 +627,11 @@
     const PHASE1_TOTAL_HABITS = HABITS.length * 14; // 98
     const PHASE1_REQUIRED_HABITS = Math.ceil(PHASE1_TOTAL_HABITS * 0.85); // 84
     const PHASE1_REQUIRED_BODY_LOGS = 6;
+    const WEIGHT_MIN = 20;
+    const WEIGHT_MAX = 1500;
+    const WAIST_MIN = 30;
+    const WAIST_MAX = 300;
+    const SLEEP_MAX = 24;
     const PUBLIC_APP_URL = 'https://aceville360.github.io/metabolic-quest/';
 
     const WORKOUTS = {
@@ -670,15 +679,16 @@
       return {
         initialized: false,
         goal: {
-          name: 'Sankara',
+          name: 'Explorer',
           unit: 'kg',
-          startWeight: 127,
-          targetWeight: 75,
+          startWeight: 100,
+          targetWeight: 80,
           startDate: todayISO(),
           wakeTime: '06:30',
           bedTime: '22:30'
         },
         selectedDay: 1,
+        lastOpenedDate: null,
         phase1Habits: {}, // { "1": { sunlight: true, ... } }
         bodyLogs: {
           d1: { weight: '', waist: '' },
@@ -691,18 +701,139 @@
       };
     }
 
+    function finiteInRange(value, min, max) {
+      if (value === null || value === undefined || String(value).trim() === '') return null;
+      const n = Number(String(value).replace(/,/g, '').trim());
+      if (!Number.isFinite(n) || n < min || n > max) return null;
+      return n;
+    }
+
+    function isValidISODate(value) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+      if (!m) return false;
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+    }
+
+    function isValidTime(value) {
+      return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value));
+    }
+
+    function isBackupPayload(raw) {
+      return !!raw && typeof raw === 'object' && !Array.isArray(raw) &&
+        ['initialized','goal','bodyLogs','phase1Habits','phase2Logs','phase2Unlocked','healthSync'].some(k => Object.prototype.hasOwnProperty.call(raw, k));
+    }
+
+    function normalizeState(raw) {
+      const base = defaultState();
+      if (!isBackupPayload(raw)) return base;
+      const goalRaw = raw.goal && typeof raw.goal === 'object' && !Array.isArray(raw.goal) ? raw.goal : {};
+      const unit = goalRaw.unit === 'lbs' ? 'lbs' : 'kg';
+      const cleanGoal = {
+        name: typeof goalRaw.name === 'string' && goalRaw.name.trim() ? goalRaw.name.trim().slice(0, 80) : base.goal.name,
+        unit,
+        startWeight: finiteInRange(goalRaw.startWeight, WEIGHT_MIN, WEIGHT_MAX) ?? base.goal.startWeight,
+        targetWeight: finiteInRange(goalRaw.targetWeight, WEIGHT_MIN, WEIGHT_MAX) ?? base.goal.targetWeight,
+        startDate: isValidISODate(goalRaw.startDate) ? goalRaw.startDate : base.goal.startDate,
+        wakeTime: isValidTime(goalRaw.wakeTime) ? goalRaw.wakeTime : base.goal.wakeTime,
+        bedTime: isValidTime(goalRaw.bedTime) ? goalRaw.bedTime : base.goal.bedTime
+      };
+      if (cleanGoal.targetWeight >= cleanGoal.startWeight) {
+        cleanGoal.startWeight = base.goal.startWeight;
+        cleanGoal.targetWeight = base.goal.targetWeight;
+      }
+
+      const out = {
+        initialized: raw.initialized === true,
+        goal: cleanGoal,
+        selectedDay: Number.isInteger(raw.selectedDay) && raw.selectedDay >= 1 && raw.selectedDay <= 14 ? raw.selectedDay : 1,
+        lastOpenedDate: isValidISODate(raw.lastOpenedDate) ? raw.lastOpenedDate : null,
+        phase1Habits: {},
+        bodyLogs: {},
+        phase2Unlocked: raw.phase2Unlocked === true,
+        phase2Logs: [],
+        healthSync: { lastSteps: null, lastSleep: null, lastSyncAt: null, lastSyncDate: null }
+      };
+
+      if (raw.phase1Habits && typeof raw.phase1Habits === 'object' && !Array.isArray(raw.phase1Habits)) {
+        for (let d = 1; d <= 14; d++) {
+          const dayRaw = raw.phase1Habits[String(d)];
+          if (!dayRaw || typeof dayRaw !== 'object' || Array.isArray(dayRaw)) continue;
+          const cleanDay = {};
+          HABITS.forEach(h => { if (dayRaw[h.id] === true) cleanDay[h.id] = true; });
+          if (Object.keys(cleanDay).length) out.phase1Habits[String(d)] = cleanDay;
+        }
+      }
+
+      const bodyRaw = raw.bodyLogs && typeof raw.bodyLogs === 'object' && !Array.isArray(raw.bodyLogs) ? raw.bodyLogs : {};
+      ['d1', 'd7', 'd14'].forEach(key => {
+        const item = bodyRaw[key] && typeof bodyRaw[key] === 'object' && !Array.isArray(bodyRaw[key]) ? bodyRaw[key] : {};
+        const weight = finiteInRange(item.weight, WEIGHT_MIN, WEIGHT_MAX);
+        const waist = finiteInRange(item.waist, WAIST_MIN, WAIST_MAX);
+        out.bodyLogs[key] = {
+          weight: weight !== null ? String(weight) : '',
+          waist: waist !== null ? String(waist) : ''
+        };
+      });
+
+      const usedIds = new Set();
+      const logIndexByDate = new Map();
+      if (Array.isArray(raw.phase2Logs)) {
+        raw.phase2Logs.forEach((item, index) => {
+          if (!item || typeof item !== 'object' || Array.isArray(item) || !isValidISODate(item.date)) return;
+          const weight = finiteInRange(item.weight, WEIGHT_MIN, WEIGHT_MAX);
+          const waist = finiteInRange(item.waist, WAIST_MIN, WAIST_MAX);
+          const sleep = finiteInRange(item.sleep, 0, SLEEP_MAX);
+          const workouts = finiteInRange(item.workouts, 0, 3);
+          if (weight === null || waist === null || sleep === null || workouts === null) return;
+          const cleanLog = {
+            date: item.date, weight, waist, sleep, workouts,
+            sunlight: item.sunlight === true,
+            zeroGraze: item.zeroGraze === true,
+            walks: item.walks === true,
+            dawn: item.dawn === true,
+            maint: item.maint === true
+          };
+          // Older versions could store the same date twice; keep the latest entry.
+          if (logIndexByDate.has(item.date)) {
+            const existingIndex = logIndexByDate.get(item.date);
+            cleanLog.id = out.phase2Logs[existingIndex].id;
+            out.phase2Logs[existingIndex] = cleanLog;
+            return;
+          }
+          let id = typeof item.id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(item.id) ? item.id : '';
+          if (!id || usedIds.has(id)) {
+            let n = 0;
+            id = 'log-' + index;
+            while (usedIds.has(id)) id = 'log-' + index + '-' + (++n);
+          }
+          usedIds.add(id);
+          cleanLog.id = id;
+          logIndexByDate.set(item.date, out.phase2Logs.length);
+          out.phase2Logs.push(cleanLog);
+        });
+      }
+
+      if (raw.healthSync && typeof raw.healthSync === 'object' && !Array.isArray(raw.healthSync)) {
+        const h = raw.healthSync;
+        const steps = finiteInRange(h.lastSteps, 0, 150000);
+        const sleep = finiteInRange(h.lastSleep, 0, SLEEP_MAX);
+        out.healthSync = {
+          lastSteps: steps !== null ? Math.round(steps) : null,
+          lastSleep: sleep,
+          lastSyncAt: typeof h.lastSyncAt === 'string' ? h.lastSyncAt.slice(0, 100) : null,
+          lastSyncDate: isValidISODate(h.lastSyncDate) ? h.lastSyncDate : null
+        };
+      }
+      return out;
+    }
+
     let state = loadState();
     function loadState() {
       const raw = safeGetStorage(STORAGE_KEY);
       if (!raw) return defaultState();
-      try {
-        const parsed = JSON.parse(raw);
-        return Object.assign(defaultState(), parsed, {
-          goal: Object.assign(defaultState().goal, parsed.goal || {}),
-          bodyLogs: Object.assign(defaultState().bodyLogs, parsed.bodyLogs || {}),
-          healthSync: Object.assign(defaultState().healthSync, parsed.healthSync || {})
-        });
-      } catch (e) { return defaultState(); }
+      try { return normalizeState(JSON.parse(raw)); } catch (e) { return defaultState(); }
     }
 
     function saveState() {
@@ -754,6 +885,25 @@
       if (dow === 1 || dow === 5) return 'gym';
       if (dow === 3) return 'home';
       return 'walk';
+    }
+    function getPlanDayForDate(iso) {
+      if (!isValidISODate(iso) || !isValidISODate(state.goal.startDate)) return null;
+      const [sy, sm, sd] = state.goal.startDate.split('-').map(Number);
+      const [y, m, d] = iso.split('-').map(Number);
+      return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(sy, sm - 1, sd)) / 86400000) + 1;
+    }
+    function syncSelectedDayForToday() {
+      const today = todayISO();
+      if (state.lastOpenedDate === today) return false;
+      state.lastOpenedDate = today;
+      const planDay = getPlanDayForDate(today);
+      let changed = false;
+      if (planDay !== null && planDay >= 1 && planDay <= 14 && state.selectedDay !== planDay) {
+        state.selectedDay = planDay;
+        changed = true;
+      }
+      saveState();
+      return changed;
     }
 
     /* Core Calculations */
@@ -961,16 +1111,31 @@
           <div style="font-weight:800; margin-bottom:8px;">${item.label}</div>
           <div class="form-row" style="margin-bottom:0;">
             <label class="field">Weight (${state.goal.unit})
-              <input type="number" step="0.1" value="${v.weight}" placeholder="e.g. ${state.goal.startWeight}" data-k="${item.key}" data-f="weight" />
+              <input type="number" step="0.1" min="${WEIGHT_MIN}" max="${WEIGHT_MAX}" value="${v.weight}" placeholder="e.g. ${state.goal.startWeight}" data-k="${item.key}" data-f="weight" />
             </label>
             <label class="field">Waist (cm)
-              <input type="number" step="0.1" value="${v.waist}" placeholder="e.g. 115" data-k="${item.key}" data-f="waist" />
+              <input type="number" step="0.1" min="${WAIST_MIN}" max="${WAIST_MAX}" value="${v.waist}" placeholder="e.g. 115" data-k="${item.key}" data-f="waist" />
             </label>
           </div>
         `;
         card.querySelectorAll('input').forEach(inp => {
           inp.onchange = (e) => {
-            state.bodyLogs[e.target.dataset.k][e.target.dataset.f] = e.target.value;
+            const k = e.target.dataset.k;
+            const f = e.target.dataset.f;
+            const raw = e.target.value.trim();
+            if (raw === '') {
+              state.bodyLogs[k][f] = '';
+            } else {
+              const min = f === 'weight' ? WEIGHT_MIN : WAIST_MIN;
+              const max = f === 'weight' ? WEIGHT_MAX : WAIST_MAX;
+              const n = Number(raw);
+              if (!Number.isFinite(n) || n < min || n > max) {
+                toast(`Enter a ${f === 'weight' ? 'weight' : 'waist'} between ${min} and ${max}.`);
+                e.target.value = state.bodyLogs[k][f] || '';
+                return;
+              }
+              state.bodyLogs[k][f] = raw;
+            }
             saveState();
             checkGateUnlock(true);
             renderAll();
@@ -991,6 +1156,7 @@
       }
 
       if (!document.getElementById('p2Date').value) document.getElementById('p2Date').value = todayISO();
+      document.getElementById('p2Date').max = todayISO();
 
       const logs = [...state.phase2Logs].sort((a, b) => a.date.localeCompare(b.date));
       const tbody = document.getElementById('phase2TableBody');
@@ -1060,27 +1226,47 @@
       `;
     }
 
+    function nextPhase2LogId() {
+      let id = String(Date.now());
+      while (state.phase2Logs.some(l => l.id === id)) id = String(Number(id) + 1);
+      return id;
+    }
+
     function addPhase2Log(e) {
       e.preventDefault();
-      state.phase2Logs.push({
-        id: String(Date.now()),
-        date: document.getElementById('p2Date').value,
-        weight: Number(document.getElementById('p2Weight').value),
-        waist: Number(document.getElementById('p2Waist').value),
-        sleep: Number(document.getElementById('p2Sleep').value),
-        workouts: Number(document.getElementById('p2Workouts').value),
+      const date = document.getElementById('p2Date').value;
+      const weight = finiteInRange(document.getElementById('p2Weight').value, WEIGHT_MIN, WEIGHT_MAX);
+      const waist = finiteInRange(document.getElementById('p2Waist').value, WAIST_MIN, WAIST_MAX);
+      const sleep = finiteInRange(document.getElementById('p2Sleep').value, 0, SLEEP_MAX);
+      const workouts = finiteInRange(document.getElementById('p2Workouts').value, 0, 3);
+      if (!isValidISODate(date)) { toast('Enter a valid check-in date.'); return; }
+      if (date > todayISO()) { toast('Check-in date cannot be in the future.'); return; }
+      if (weight === null || waist === null) { toast('Enter a valid weight and waist measurement.'); return; }
+      if (sleep === null) { toast('Sleep must be between 0 and 24 hours.'); return; }
+      if (workouts === null) { toast('Strength workouts must be between 0 and 3.'); return; }
+      const entry = {
+        id: nextPhase2LogId(),
+        date, weight, waist, sleep, workouts,
         sunlight: document.getElementById('p2Sunlight').checked,
         zeroGraze: document.getElementById('p2ZeroGraze').checked,
         walks: document.getElementById('p2Walks').checked,
         dawn: document.getElementById('p2Dawn').checked,
         maint: document.getElementById('p2Maint').checked
-      });
+      };
+      const existingIndex = state.phase2Logs.findIndex(l => l.date === entry.date);
+      if (existingIndex >= 0) {
+        entry.id = state.phase2Logs[existingIndex].id;
+        state.phase2Logs[existingIndex] = entry;
+      } else {
+        state.phase2Logs.push(entry);
+      }
       saveState();
       renderAll();
-      toast('Weekly check-in saved!');
+      toast(existingIndex >= 0 ? 'Weekly check-in updated!' : 'Weekly check-in saved!');
     }
 
     function deletePhase2Log(id) {
+      if (!confirm('Delete this weekly check-in?')) return;
       state.phase2Logs = state.phase2Logs.filter(l => l.id !== id);
       saveState();
       renderAll();
@@ -1186,6 +1372,7 @@
       state.phase1Habits[dayKey].walk = true;
       saveState();
       checkGateUnlock(true);
+      resetWalk();
       renderAll();
       toast('Post-Meal Walk logged & checked off!');
     }
@@ -1216,6 +1403,33 @@
       `).join('');
     }
 
+    function escapeICSText(value) {
+      return String(value)
+        .replace(/\\/g, '\\\\')
+        .replace(/\r?\n/g, '\\n')
+        .replace(/,/g, '\\,')
+        .replace(/;/g, '\\;');
+    }
+    function foldICSLine(line) {
+      const encoder = new TextEncoder();
+      const chunks = [];
+      let current = '';
+      let bytes = 0;
+      let limit = 75;
+      for (const char of line) {
+        const size = encoder.encode(char).length;
+        if (current && bytes + size > limit) {
+          chunks.push(current);
+          current = '';
+          bytes = 0;
+          limit = 74;
+        }
+        current += char;
+        bytes += size;
+      }
+      chunks.push(current);
+      return chunks.map((chunk, index) => (index ? ' ' : '') + chunk).join('\r\n');
+    }
     function downloadICS() {
       const now = new Date();
       const dtstamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
@@ -1224,7 +1438,9 @@
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
         'PRODID:-//Metabolic Quest//Coach Spark//EN',
-        'CALSCALE:GREGORIAN'
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        'X-WR-CALNAME:Metabolic Quest Coach Spark'
       ];
       getCoachReminders().forEach((r, idx) => {
         lines.push(
@@ -1232,23 +1448,27 @@
           `UID:mquest-${idx}-${dateStr}@metabolicquest.local`,
           `DTSTAMP:${dtstamp}`,
           `DTSTART:${dateStr}T${formatMin24(r.min)}`,
+          'DURATION:PT15M',
           'RRULE:FREQ=DAILY',
-          `SUMMARY:${r.title}`,
-          `DESCRIPTION:${r.desc}`,
+          `SUMMARY:${escapeICSText(r.title)}`,
+          `DESCRIPTION:${escapeICSText(r.desc)}`,
           'BEGIN:VALARM',
           'TRIGGER:PT0M',
           'ACTION:DISPLAY',
-          `DESCRIPTION:${r.title}`,
+          `DESCRIPTION:${escapeICSText(r.title)}`,
           'END:VALARM',
           'END:VEVENT'
         );
       });
       lines.push('END:VCALENDAR');
-      const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/calendar;charset=utf-8' });
+      const ics = lines.map(foldICSLine).join('\r\n') + '\r\n';
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(blob);
+      a.href = url;
       a.download = 'metabolic-quest-coach-spark.ics';
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
       toast('Coach Spark .ics downloaded!');
     }
 
@@ -1279,9 +1499,9 @@
       const tab = params.get('tab');
       const action = params.get('action');
       const steps = sanitizeNum(params.get('steps'), 0, 150000);
-      const sleep = sanitizeNum(params.get('sleep'), 0, 24);
-      const weight = sanitizeNum(params.get('weight'), 25, 500);
-      const waist = sanitizeNum(params.get('waist'), 30, 250);
+      const sleep = sanitizeNum(params.get('sleep'), 0, SLEEP_MAX);
+      const weight = sanitizeNum(params.get('weight'), WEIGHT_MIN, WEIGHT_MAX);
+      const waist = sanitizeNum(params.get('waist'), WAIST_MIN, WAIST_MAX);
 
       let synced = [];
       if (steps !== null) { state.healthSync.lastSteps = Math.round(steps); synced.push(`${Math.round(steps)} steps`); }
@@ -1289,22 +1509,53 @@
         state.healthSync.lastSleep = sleep;
         synced.push(`${sleep}h sleep`);
         if (sleep >= 7) {
-          const dk = String(state.selectedDay);
-          if (!state.phase1Habits[dk]) state.phase1Habits[dk] = {};
-          state.phase1Habits[dk].sleep = true;
+          const planDay = getPlanDayForDate(todayISO());
+          if (planDay !== null && planDay >= 1 && planDay <= 14) {
+            const dk = String(planDay);
+            if (!state.phase1Habits[dk]) state.phase1Habits[dk] = {};
+            state.phase1Habits[dk].sleep = true;
+          }
         }
       }
-      if (weight !== null) {
-        if (!state.bodyLogs.d1.weight) state.bodyLogs.d1.weight = String(weight);
-        else if (!state.bodyLogs.d7.weight) state.bodyLogs.d7.weight = String(weight);
-        else state.bodyLogs.d14.weight = String(weight);
-        synced.push(`${weight} ${state.goal.unit}`);
-      }
-      if (waist !== null) {
-        if (!state.bodyLogs.d1.waist) state.bodyLogs.d1.waist = String(waist);
-        else if (!state.bodyLogs.d7.waist) state.bodyLogs.d7.waist = String(waist);
-        else state.bodyLogs.d14.waist = String(waist);
-        synced.push(`${waist} cm waist`);
+      if (weight !== null || waist !== null) {
+        if (state.phase2Unlocked) {
+          // In Phase 2, keep the dashboard/chart current by updating today's check-in.
+          const today = todayISO();
+          let log = state.phase2Logs.find(l => l.date === today);
+          if (!log) {
+            const sorted = [...state.phase2Logs].sort((a, b) => a.date.localeCompare(b.date));
+            const last = sorted[sorted.length - 1];
+            const fallbackWeight = last ? Number(last.weight) : (Number(state.bodyLogs.d14.weight) || getLatestWeight());
+            const fallbackWaist = last ? Number(last.waist) : (Number(state.bodyLogs.d14.waist) || 100);
+            log = {
+              id: nextPhase2LogId(),
+              date: today,
+              weight: fallbackWeight,
+              waist: fallbackWaist,
+              sleep: state.healthSync.lastSleep != null ? state.healthSync.lastSleep : (last ? Number(last.sleep) : 7.5),
+              workouts: 0,
+              sunlight: false, zeroGraze: false, walks: false, dawn: false, maint: false
+            };
+            state.phase2Logs.push(log);
+          }
+          if (weight !== null) log.weight = weight;
+          if (waist !== null) log.waist = waist;
+          if (weight !== null) synced.push(`${weight} ${state.goal.unit}`);
+          if (waist !== null) synced.push(`${waist} cm waist`);
+        } else {
+          if (weight !== null) {
+            if (!state.bodyLogs.d1.weight) state.bodyLogs.d1.weight = String(weight);
+            else if (!state.bodyLogs.d7.weight) state.bodyLogs.d7.weight = String(weight);
+            else state.bodyLogs.d14.weight = String(weight);
+            synced.push(`${weight} ${state.goal.unit}`);
+          }
+          if (waist !== null) {
+            if (!state.bodyLogs.d1.waist) state.bodyLogs.d1.waist = String(waist);
+            else if (!state.bodyLogs.d7.waist) state.bodyLogs.d7.waist = String(waist);
+            else state.bodyLogs.d14.waist = String(waist);
+            synced.push(`${waist} cm waist`);
+          }
+        }
       }
 
       if (synced.length) {
@@ -1332,16 +1583,18 @@
     function importHealthFile(e) {
       const file = e.target.files[0];
       if (!file) return;
+      const input = e.target;
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const txt = String(reader.result);
-          if (file.name.endsWith('.json')) {
+          let imported = 0;
+          if (file.name.toLowerCase().endsWith('.json')) {
             const obj = JSON.parse(txt);
             const steps = sanitizeNum(obj.steps, 0, 150000);
-            const sleep = sanitizeNum(obj.sleep, 0, 24);
-            if (steps !== null) state.healthSync.lastSteps = Math.round(steps);
-            if (sleep !== null) state.healthSync.lastSleep = sleep;
+            const sleep = sanitizeNum(obj.sleep, 0, SLEEP_MAX);
+            if (steps !== null) { state.healthSync.lastSteps = Math.round(steps); imported++; }
+            if (sleep !== null) { state.healthSync.lastSleep = sleep; imported++; }
           } else {
             const lines = txt.trim().split(/\r?\n/);
             if (lines.length >= 2) {
@@ -1349,17 +1602,26 @@
               const vals = lines[lines.length - 1].split(',').map(s => s.trim());
               const si = headers.findIndex(h => h.includes('step'));
               const sli = headers.findIndex(h => h.includes('sleep'));
-              if (si >= 0) state.healthSync.lastSteps = sanitizeNum(vals[si], 0, 150000);
-              if (sli >= 0) state.healthSync.lastSleep = sanitizeNum(vals[sli], 0, 24);
+              if (si >= 0) {
+                const steps = sanitizeNum(vals[si], 0, 150000);
+                if (steps !== null) { state.healthSync.lastSteps = Math.round(steps); imported++; }
+              }
+              if (sli >= 0) {
+                const sleep = sanitizeNum(vals[sli], 0, SLEEP_MAX);
+                if (sleep !== null) { state.healthSync.lastSleep = sleep; imported++; }
+              }
             }
           }
+          if (!imported) { toast('No valid steps or sleep values found.'); return; }
           state.healthSync.lastSyncAt = new Date().toLocaleString();
           state.healthSync.lastSyncDate = todayISO();
           saveState();
           renderAll();
           toast('Health file imported!');
         } catch (err) { toast('Could not parse health file.'); }
+        finally { input.value = ''; }
       };
+      reader.onerror = () => { input.value = ''; toast('Could not read the health file.'); };
       reader.readAsText(file);
     }
 
@@ -1423,20 +1685,31 @@
     }
     function copyBackupCode() {
       const code = toBase64UTF8(JSON.stringify(state));
-      navigator.clipboard.writeText(code).then(() => toast('Backup code copied! Paste it on your other device.')).catch(() => {
-        document.getElementById('restoreCodeInput').value = code;
-        toast('Code placed in box below — select & copy.');
-      });
+      const box = document.getElementById('restoreCodeInput');
+      const fallback = () => {
+        box.value = code;
+        box.focus();
+        box.select();
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch (err) {}
+        toast(copied ? 'Backup code copied!' : 'Code placed in box below — select & copy.');
+      };
+      if (!navigator.clipboard || !navigator.clipboard.writeText) return fallback();
+      navigator.clipboard.writeText(code)
+        .then(() => toast('Backup code copied! Paste it on your other device.'))
+        .catch(fallback);
     }
     function restoreFromCode() {
       const code = document.getElementById('restoreCodeInput').value;
       if (!code.trim()) return toast('Paste a backup code first.');
       try {
         const parsed = JSON.parse(fromBase64UTF8(code));
-        state = Object.assign(defaultState(), parsed);
+        if (!isBackupPayload(parsed)) throw new Error('Not a Metabolic Quest backup');
+        state = normalizeState(parsed);
         saveState();
         renderAll();
         closeModal('syncModal');
+        if (!state.initialized) openGoalModal();
         toast('Progress restored!');
       } catch (e) { toast('Invalid backup code.'); }
     }
@@ -1453,14 +1726,19 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          state = Object.assign(defaultState(), JSON.parse(String(reader.result)));
+          const parsed = JSON.parse(String(reader.result));
+          if (!isBackupPayload(parsed)) throw new Error('Not a Metabolic Quest backup');
+          state = normalizeState(parsed);
           saveState();
           renderAll();
           closeModal('syncModal');
+          if (!state.initialized) openGoalModal();
           toast('Backup file restored!');
         } catch (err) { toast('Invalid JSON backup file.'); }
       };
+      reader.onerror = () => toast('Could not read that backup file.');
       reader.readAsText(file);
+      e.target.value = '';
     }
     function resetAllData() {
       if (!confirm('Reset all Metabolic Quest data on this device?')) return;
@@ -1472,14 +1750,55 @@
     }
 
     /* Modals & Navigation */
+    const TAB_NAMES = ['map', 'phase1', 'phase2', 'walk'];
     function switchTab(name) {
+      if (!TAB_NAMES.includes(name)) name = 'map';
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
     }
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
+    let goalFormUnit = 'kg';
+    function unitConversionFactor(fromUnit, toUnit) {
+      if (fromUnit === toUnit) return 1;
+      return fromUnit === 'kg' && toUnit === 'lbs' ? 2.2046226218 : 0.45359237;
+    }
+    function updateGoalUnitLabels(unit) {
+      document.querySelectorAll('.goal-unit-label').forEach(el => el.textContent = unit);
+    }
+    function convertGoalWeightInputs(fromUnit, toUnit) {
+      const factor = unitConversionFactor(fromUnit, toUnit);
+      if (factor === 1) return;
+      ['gStartWeight', 'gTargetWeight'].forEach(id => {
+        const el = document.getElementById(id);
+        const val = Number(el.value);
+        if (el.value.trim() !== '' && Number.isFinite(val)) el.value = (val * factor).toFixed(1);
+      });
+    }
+    function handleGoalUnitChange() {
+      const target = document.getElementById('gUnit').value;
+      if (target !== 'kg' && target !== 'lbs') return;
+      convertGoalWeightInputs(goalFormUnit, target);
+      goalFormUnit = target;
+      updateGoalUnitLabels(target);
+    }
+    function convertStoredWeights(fromUnit, toUnit) {
+      const factor = unitConversionFactor(fromUnit, toUnit);
+      if (factor === 1) return;
+      ['d1', 'd7', 'd14'].forEach(key => {
+        const raw = String(state.bodyLogs[key].weight ?? '').trim();
+        if (raw === '') return;
+        const n = Number(raw);
+        if (Number.isFinite(n)) state.bodyLogs[key].weight = String(+(n * factor).toFixed(1));
+      });
+      state.phase2Logs.forEach(log => {
+        const n = Number(log.weight);
+        if (Number.isFinite(n)) log.weight = +(n * factor).toFixed(1);
+      });
+    }
     function openGoalModal() {
+      goalFormUnit = state.goal.unit;
       document.getElementById('gName').value = state.goal.name;
       document.getElementById('gUnit').value = state.goal.unit;
       document.getElementById('gStartWeight').value = state.goal.startWeight;
@@ -1487,28 +1806,56 @@
       document.getElementById('gStartDate').value = state.goal.startDate;
       document.getElementById('gWake').value = state.goal.wakeTime;
       document.getElementById('gBed').value = state.goal.bedTime;
+      updateGoalUnitLabels(goalFormUnit);
       document.getElementById('goalError').style.display = 'none';
       openModal('goalModal');
     }
     function saveGoalForm(e) {
       e.preventDefault();
-      const sw = Number(document.getElementById('gStartWeight').value);
-      const tw = Number(document.getElementById('gTargetWeight').value);
       const err = document.getElementById('goalError');
+      const newUnit = document.getElementById('gUnit').value;
+      if (newUnit !== 'kg' && newUnit !== 'lbs') return;
+      // Keep the form values consistent if the unit selector is changed programmatically.
+      if (goalFormUnit !== newUnit) {
+        convertGoalWeightInputs(goalFormUnit, newUnit);
+        goalFormUnit = newUnit;
+        updateGoalUnitLabels(newUnit);
+      }
+      const sw = finiteInRange(document.getElementById('gStartWeight').value, WEIGHT_MIN, WEIGHT_MAX);
+      const tw = finiteInRange(document.getElementById('gTargetWeight').value, WEIGHT_MIN, WEIGHT_MAX);
+      if (sw === null || tw === null) {
+        err.textContent = `Enter weights between ${WEIGHT_MIN} and ${WEIGHT_MAX}.`;
+        err.style.display = 'block';
+        return;
+      }
       if (tw >= sw) {
         err.textContent = 'Target weight must be lower than starting weight.';
         err.style.display = 'block';
         return;
       }
+      const startDate = document.getElementById('gStartDate').value;
+      const wakeTime = document.getElementById('gWake').value;
+      const bedTime = document.getElementById('gBed').value;
+      if (!isValidISODate(startDate) || !isValidTime(wakeTime) || !isValidTime(bedTime)) {
+        err.textContent = 'Enter a valid start date, wake time, and bedtime.';
+        err.style.display = 'block';
+        return;
+      }
+      const oldUnit = state.goal.unit;
+      if (newUnit !== oldUnit) convertStoredWeights(oldUnit, newUnit);
       state.goal = {
-        name: document.getElementById('gName').value.trim() || 'Explorer',
-        unit: document.getElementById('gUnit').value,
+        name: document.getElementById('gName').value.trim().slice(0, 80) || 'Explorer',
+        unit: newUnit,
         startWeight: sw,
         targetWeight: tw,
-        startDate: document.getElementById('gStartDate').value,
-        wakeTime: document.getElementById('gWake').value,
-        bedTime: document.getElementById('gBed').value
+        startDate,
+        wakeTime,
+        bedTime
       };
+      const today = todayISO();
+      const planDay = getPlanDayForDate(today);
+      if (planDay !== null) state.selectedDay = Math.min(14, Math.max(1, planDay));
+      state.lastOpenedDate = today;
       state.initialized = true;
       saveState();
       closeModal('goalModal');
@@ -1560,8 +1907,13 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
       processUrlParams();
+      syncSelectedDayForToday();
       renderAll();
       if (!state.initialized) openGoalModal();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (syncSelectedDayForToday()) renderAll();
     });
   </script>
 </body>

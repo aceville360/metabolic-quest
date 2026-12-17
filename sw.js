@@ -1,4 +1,4 @@
-const CACHE_NAME = 'metabolic-quest-v5';
+const CACHE_NAME = 'metabolic-quest-v6';
 const ASSETS = [
   './',
   './index.html',
