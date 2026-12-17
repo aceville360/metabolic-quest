@@ -6,6 +6,15 @@
   // working directory name when running `supabase init`.
   "project_id": "metabolic-quest-github",
 
+  // The base Supabase project is the production remote. This entry allows the
+  // GitHub integration to apply the auth URLs below to production as well as
+  // to preview branches.
+  "remotes": {
+    "production": {
+      "project_id": "nvwbscqeyglervlzbouh"
+    }
+  },
+
   "api": {
     "enabled": true,
     // Port to use for the API URL.
