@@ -298,6 +298,18 @@
     .reminder-row:last-child { border-bottom: 0; }
     .reminder-row label { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 0.86rem; }
     .reminder-row input[type="time"] { min-width: 105px; }
+    .meal-idea-grid, .workout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+    .idea-card { border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 7px; }
+    .idea-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .idea-title { font-weight: 800; font-size: 0.92rem; color: var(--teal-900); line-height: 1.28; }
+    .idea-items { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+    .idea-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+    .idea-tagrow { display: flex; flex-wrap: wrap; gap: 4px; }
+    .idea-tagrow .badge { font-size: 0.66rem; }
+    .workout-today { background: var(--teal-50); border-left: 4px solid var(--teal-600); border-radius: 12px; padding: 12px; margin: 10px 0; }
+    .workout-today h3 { margin: 0 0 4px; }
+    .workout-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+    .workout-modal-meta { margin: 6px 0 12px; }
     @media (max-width: 420px) {
       .tabs { gap: 4px; }
       .tab-btn { padding: 8px 2px; font-size: 0.7rem; }
@@ -341,7 +353,7 @@
       <button class="tab-btn" data-tab="phase1" onclick="switchTab('phase1')"><span>⚡</span>Phase 1</button>
       <button class="tab-btn" data-tab="food" onclick="switchTab('food')"><span>🍽️</span>Food</button>
       <button class="tab-btn" data-tab="phase2" onclick="switchTab('phase2')"><span id="phase2TabIcon">🔒</span>Phase 2/3</button>
-      <button class="tab-btn" data-tab="walk" onclick="switchTab('walk')"><span>🚶</span>Walk</button>
+      <button class="tab-btn" data-tab="walk" onclick="switchTab('walk')"><span>🏃</span>Move</button>
     </nav>
 
     <!-- TAB 1: QUEST MAP -->
@@ -437,7 +449,7 @@
             <strong id="selectedDayLabel">Day 1</strong>
             <div id="selectedDayWorkout" class="muted"></div>
           </div>
-          <button class="btn btn-outline btn-sm" onclick="openWorkoutModal()">🏋️ View Workout / Walk Plan</button>
+          <button class="btn btn-outline btn-sm" onclick="openWorkoutModal()">🏠 View Home Workout / Walk Plan</button>
         </div>
 
         <div id="habitsList"></div>
@@ -456,7 +468,7 @@
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
           <div>
             <h2>🍽️ Smart Food Log</h2>
-            <p class="muted" style="margin:0;">Describe meals naturally, or search foods. Calories and macros update your daily budget, streak and weight projection.</p>
+            <p class="muted" style="margin:0;">Describe meals naturally, or search foods. Calories and macros update your daily budget, streak and weight projection. Meal ideas below use your remaining calories and protein.</p>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <button class="btn btn-outline btn-sm" onclick="openNutritionProfileModal()">⚙️ Profile</button>
@@ -478,6 +490,17 @@
         <div class="progress-track"><div id="foodBudgetBar" class="progress-fill"></div></div>
         <p id="foodBudgetNote" class="muted" style="margin:8px 0 0;"></p>
         <div id="foodMissingBanner" class="food-alert warn" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h2>🥗 Meal Ideas</h2>
+          <button type="button" class="btn btn-outline btn-sm" id="mealIdeasMoreBtn" onclick="showMoreMealIdeas()">↻ More ideas</button>
+        </div>
+        <p class="muted" style="margin-top:0;">Ideas use everyday foods and adjust to your remaining calories and protein. No supplements or special products are needed.</p>
+        <div id="mealIdeasTabs" class="chip-row"></div>
+        <p id="mealIdeasSummary" class="muted"></p>
+        <div id="mealIdeasList" class="meal-idea-grid"></div>
       </div>
 
       <div class="card">
@@ -516,6 +539,9 @@
         <p id="foodAddStatus" class="muted" role="status"></p>
         <h3 style="margin-top:16px;">Quick picks</h3>
         <div id="foodQuickChips" class="chip-row"></div>
+        <h3 style="margin-top:16px;">Drinks &amp; extras</h3>
+        <p class="muted" style="margin-top:0;">Tea, coffee, juice, soda and water count too—tap to add one to the selected meal.</p>
+        <div id="foodDrinkChips" class="chip-row"></div>
         <label class="field" style="margin-top:12px;">Search the food database
           <input type="text" id="foodSearchInput" placeholder="e.g. banana, beans, chicken breast" oninput="renderFoodSearch()" autocomplete="off" />
         </label>
@@ -558,14 +584,14 @@
 
         <div class="card">
           <h2>📝 Weekly Check-In Logger</h2>
-          <p class="muted">Log as often as you like—normally once a week. Re-entering the same date updates that check-in instead of duplicating it.</p>
+          <p class="muted">Log as often as you like—normally once a week. Re-entering the same date updates that check-in instead of duplicating it. Home bodyweight sessions count as strength workouts too.</p>
           <form id="phase2Form" onsubmit="addPhase2Log(event)">
             <div class="form-row">
               <label class="field">Date<input type="date" id="p2Date" required /></label>
               <label class="field">Weight (<span class="unit-label">kg</span>)<input type="number" step="0.1" min="20" max="1500" id="p2Weight" required /></label>
               <label class="field">Waist (cm)<input type="number" step="0.1" min="30" max="300" id="p2Waist" required /></label>
               <label class="field">Avg Sleep (hrs/night)<input type="number" step="0.1" min="0" max="24" id="p2Sleep" value="7.5" required /></label>
-              <label class="field">Strength Workouts (0–3)<input type="number" min="0" max="3" id="p2Workouts" value="3" required /></label>
+              <label class="field">Strength / Home Workouts (0–3)<input type="number" min="0" max="3" id="p2Workouts" value="3" required /></label>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:12px; font-size:0.86rem;">
               <label><input type="checkbox" id="p2Sunlight" checked /> ☀️ Morning Sunlight</label>
@@ -594,9 +620,21 @@
       </div>
     </section>
 
-    <!-- TAB 4: WALK & SYNC -->
+    <!-- TAB 4: MOVE, HOME WORKOUTS & SYNC -->
     <section id="tab-walk" class="tab-panel">
       <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2>🏠 Home Workouts</h2>
+          <span class="badge">Home-first</span>
+        </div>
+        <p class="muted">The daily plan uses no-equipment home sessions four days a week and easy walks on the other days. No gym membership is required.</p>
+        <div id="homeWorkoutToday" class="workout-today"></div>
+        <h3 style="margin-top:14px;">No-equipment library</h3>
+        <div id="homeWorkoutLibrary" class="workout-grid"></div>
+        <p class="muted micro" style="margin-top:8px;">Use a sturdy chair and wall for support. Move slowly and stop if you feel sharp pain. These are general ideas, not medical advice.</p>
+      </div>
+
+      <div class="card" id="walkTrackerCard">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <h2>🚶 Post-Meal Easy Walk Tracker</h2>
           <div style="display:flex; gap:6px;">
@@ -617,6 +655,15 @@
           <button class="btn btn-danger" onclick="resetWalk()">↺ Reset</button>
         </div>
         <p id="gpsStatus" class="muted" style="text-align:center; margin-top:8px;">GPS idle (indoor cadence fallback automatically active if indoors).</p>
+      </div>
+
+      <div class="card" id="optionalGymCard">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h2>🏋️ Gym Option — Optional</h2>
+          <span class="badge badge-gold">Only if you already have access</span>
+        </div>
+        <p class="muted">Home workouts are enough for this plan. This extra session is for anyone who already uses a gym—no membership is required.</p>
+        <div id="optionalGymWorkout"></div>
       </div>
 
       <div class="card">
@@ -684,7 +731,7 @@
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
           <button type="submit" class="btn btn-primary">Save &amp; Build My Plan</button>
         </div>
-        <p class="muted" style="margin:10px 0 0;">Device-only mode works without an account. To sync between devices, create a cloud account later from ☁️ Cloud. Meal logging, calorie budget, daily weigh-ins, and reminders are in 🍽️ Food.</p>
+        <p class="muted" style="margin:10px 0 0;">Device-only mode works without an account. To sync between devices, create a cloud account later from ☁️ Cloud. Meal logging, calorie budget, daily weigh-ins, and reminders are in 🍽️ Food. Home workout suggestions are in 🏃 Move.</p>
       </form>
     </div>
   </div>
@@ -961,7 +1008,7 @@
       { id: 'breakfast', label: 'Breakfast', icon: '🌅' },
       { id: 'lunch', label: 'Lunch', icon: '🥗' },
       { id: 'dinner', label: 'Dinner', icon: '🌙' },
-      { id: 'snack', label: 'Snacks', icon: '🍎' }
+      { id: 'snack', label: 'Snacks & drinks', icon: '🍎' }
     ];
     const FOOD_MEAL_IDS = FOOD_MEALS.map(m => m.id);
     const ACTIVITY_OPTIONS = [
@@ -1093,7 +1140,47 @@
       { id: 'sandwich', name: 'Chicken sandwich', aliases: ['chicken sandwich','sandwich'], servingLabel: 'serving (200 g)', servingGrams: 200, kcal100: 230, protein100: 12, carbs100: 25, fat100: 9 }
     ];
     const QUICK_FOOD_IDS = ['egg','chapati','ugali','banana','tea_milk','white_rice','chicken_breast','avocado'];
+    const QUICK_DRINK_IDS = ['water','tea_milk','black_tea','coffee','orange_juice','soda'];
+    const MEAL_IDEA_RECIPES = [
+      // Breakfast ideas — affordable everyday foods with a mix of low-starch and familiar options.
+      { id: 'b-eggs-sukuma-tea', meals: ['breakfast'], title: '3 eggs, sukuma wiki & tea', items: [{ foodId: 'egg', qty: 3 }, { foodId: 'sukuma_wiki', qty: 1 }, { foodId: 'tea_milk', qty: 1 }], tags: ['meat-free','low-starch','protein-rich','everyday'] },
+      { id: 'b-omelette-chapati-tea', meals: ['breakfast'], title: 'Omelette, chapati & tea', items: [{ foodId: 'omelette', qty: 1 }, { foodId: 'chapati', qty: 1 }, { foodId: 'tea_milk', qty: 1 }], tags: ['meat-free','traditional','everyday'] },
+      { id: 'b-uji-eggs-banana', meals: ['breakfast'], title: 'Uji, eggs & banana', items: [{ foodId: 'uji', qty: 1 }, { foodId: 'egg', qty: 2 }, { foodId: 'banana', qty: 1 }], tags: ['meat-free','traditional','everyday'] },
+      { id: 'b-yogurt-banana-peanuts', meals: ['breakfast'], title: 'Yogurt, banana & peanuts', items: [{ foodId: 'yogurt', qty: 1 }, { foodId: 'banana', qty: 1 }, { foodId: 'peanuts', qty: 1 }], tags: ['meat-free','no-cook','quick','everyday'] },
+      { id: 'b-eggs-avocado-kachumbari-tea', meals: ['breakfast'], title: 'Eggs, avocado, kachumbari & tea', items: [{ foodId: 'egg', qty: 2 }, { foodId: 'avocado', qty: 0.5 }, { foodId: 'kachumbari', qty: 1 }, { foodId: 'tea_milk', qty: 1 }], tags: ['meat-free','low-starch','light','everyday'] },
+      { id: 'b-bread-omelette-orange', meals: ['breakfast'], title: 'Whole-wheat bread, omelette & orange', items: [{ foodId: 'whole_bread', qty: 1 }, { foodId: 'omelette', qty: 1 }, { foodId: 'orange', qty: 1 }], tags: ['meat-free','quick','everyday'] },
+      { id: 'b-uji-banana-peanuts', meals: ['breakfast'], title: 'Uji, banana & peanuts', items: [{ foodId: 'uji', qty: 1 }, { foodId: 'banana', qty: 1 }, { foodId: 'peanuts', qty: 1 }], tags: ['plant-based','traditional','everyday'] },
+      // Lunch and dinner ideas — beans, greens and local staples.
+      { id: 'ld-ugali-beans-sukuma', meals: ['lunch','dinner'], title: 'Ugali, beans & sukuma wiki', items: [{ foodId: 'ugali', qty: 1 }, { foodId: 'beans', qty: 1 }, { foodId: 'sukuma_wiki', qty: 1 }], tags: ['meat-free','high-protein','everyday'] },
+      { id: 'ld-rice-ndengu-kachumbari', meals: ['lunch','dinner'], title: 'Rice, ndengu & kachumbari', items: [{ foodId: 'white_rice', qty: 1 }, { foodId: 'ndengu', qty: 1 }, { foodId: 'kachumbari', qty: 1 }], tags: ['meat-free','high-protein','everyday'] },
+      { id: 'ld-ugali-chicken-sukuma', meals: ['lunch','dinner'], title: 'Ugali, chicken breast & sukuma wiki', items: [{ foodId: 'ugali', qty: 1 }, { foodId: 'chicken_breast', qty: 1 }, { foodId: 'sukuma_wiki', qty: 1 }], tags: ['high-protein','everyday'] },
+      { id: 'ld-chapati-beans-sukuma', meals: ['lunch','dinner'], title: 'Chapati, beans & sukuma wiki', items: [{ foodId: 'chapati', qty: 1 }, { foodId: 'beans', qty: 1 }, { foodId: 'sukuma_wiki', qty: 1 }], tags: ['meat-free','everyday'] },
+      { id: 'ld-sweetpotato-beans-sukuma', meals: ['lunch','dinner'], title: 'Sweet potato, beans & sukuma wiki', items: [{ foodId: 'sweet_potato', qty: 1 }, { foodId: 'beans', qty: 1 }, { foodId: 'sukuma_wiki', qty: 1 }], tags: ['meat-free','everyday'] },
+      { id: 'ld-githeri-avocado', meals: ['lunch','dinner'], title: 'Githeri & avocado', items: [{ foodId: 'githeri', qty: 1 }, { foodId: 'avocado', qty: 1 }], tags: ['meat-free','traditional','everyday'] },
+      { id: 'ld-ugali-omena-sukuma', meals: ['lunch','dinner'], title: 'Ugali, omena & sukuma wiki', items: [{ foodId: 'ugali', qty: 1 }, { foodId: 'omena', qty: 1 }, { foodId: 'sukuma_wiki', qty: 1 }], tags: ['high-protein','everyday'] },
+      { id: 'ld-rice-beans-cabbage', meals: ['lunch','dinner'], title: 'Rice, beans & cabbage', items: [{ foodId: 'white_rice', qty: 1 }, { foodId: 'beans', qty: 1 }, { foodId: 'cabbage', qty: 1 }], tags: ['meat-free','everyday'] },
+      // Snacks, drinks and extras — no sugary drink suggestions.
+      { id: 's-banana-peanuts', meals: ['snack'], title: 'Banana & peanuts', items: [{ foodId: 'banana', qty: 1 }, { foodId: 'peanuts', qty: 1 }], tags: ['meat-free','no-cook','quick','everyday'] },
+      { id: 's-yogurt-orange', meals: ['snack'], title: 'Plain yogurt & orange', items: [{ foodId: 'yogurt', qty: 1 }, { foodId: 'orange', qty: 1 }], tags: ['meat-free','no-cook','light','everyday'] },
+      { id: 's-tea-egg', meals: ['snack'], title: 'Tea with milk & a boiled egg', items: [{ foodId: 'tea_milk', qty: 1 }, { foodId: 'egg', qty: 1 }], tags: ['meat-free','light','everyday'] },
+      { id: 's-water-cucumber-orange', meals: ['snack'], title: 'Water, cucumber & orange', items: [{ foodId: 'water', qty: 1 }, { foodId: 'cucumber', qty: 1 }, { foodId: 'orange', qty: 1 }], tags: ['meat-free','light','no-cook','everyday'] },
+      { id: 's-avocado-tea', meals: ['snack'], title: 'Avocado & tea', items: [{ foodId: 'avocado', qty: 1 }, { foodId: 'tea_milk', qty: 1 }], tags: ['meat-free','light','everyday'] },
+      { id: 's-peanuts-orange', meals: ['snack'], title: 'Peanuts & orange', items: [{ foodId: 'peanuts', qty: 1 }, { foodId: 'orange', qty: 1 }], tags: ['meat-free','no-cook','everyday'] }
+    ];
 
+
+    const MEAL_IDEA_TAG_LABELS = {
+      'meat-free': 'Meat-free',
+      'plant-based': 'Plant-based',
+      'low-starch': 'Low-starch',
+      'protein-rich': 'Protein-rich',
+      'high-protein': 'High-protein',
+      'no-cook': 'No cooking',
+      'quick': 'Quick',
+      'traditional': 'Traditional',
+      'light': 'Light',
+      'everyday': 'Everyday foods'
+    };
 
     const PHASE1_TOTAL_HABITS = HABITS.length * 14; // 98
     const PHASE1_REQUIRED_HABITS = Math.ceil(PHASE1_TOTAL_HABITS * 0.85); // 84
@@ -1111,40 +1198,101 @@
     const CLOUD_META_KEY = 'metabolic_quest_cloud_v1';
 
     const WORKOUTS = {
+      home: {
+        title: '🏠 Full-Body Home Session — No Equipment (15 min)',
+        summary: 'A beginner-friendly full-body routine using only a sturdy chair and a wall.',
+        minutes: 15, level: 'Beginner-friendly', equipment: 'None — sturdy chair and wall',
+        warmup: '3 min: march in place, arm circles, slow hip circles.',
+        items: [
+          'Chair squats — 2 sets × 10 reps (sit back to the chair, stand tall)',
+          'Wall push-ups — 2 sets × 8–12 reps (hands on wall, body in a straight line)',
+          'Glute bridges — 2 sets × 12 reps (lift hips, squeeze gently)',
+          'Standing knee lifts — 2 sets × 10 per side',
+          'Bird-dog — 2 sets × 8 per side (slow and controlled)'
+        ],
+        cooldown: '3 min: easy walking, shoulder rolls, chest and calf stretch.',
+        tip: 'Rest 30–45 seconds between sets. Stop if you feel sharp pain; choose a smaller range of motion.'
+      },
+      homeCore: {
+        title: '🧠 Home Strength & Core — No Equipment (18 min)',
+        summary: 'Slow strength and core control at home, with a chair for balance.',
+        minutes: 18, level: 'Beginner-friendly', equipment: 'None — chair and floor space',
+        warmup: '3 min: march in place, arm circles and slow hip circles.',
+        items: [
+          'Sit-to-stand — 2 sets × 10 reps (use the chair, stand tall)',
+          'Incline push-ups — 2 sets × 8–12 reps (hands on a sturdy chair or wall)',
+          'Glute bridges — 2 sets × 12 reps',
+          'Bird-dog — 2 sets × 8 per side (keep the hips square)',
+          'Dead bug — 2 sets × 6 per side (slow and controlled)',
+          'Side plank on knees — 2 sets × 15–25 seconds per side'
+        ],
+        cooldown: '3 min: knees-to-chest stretch, hip flexor stretch and easy walking.',
+        tip: 'Quality beats speed. Use the chair for balance and keep breathing normally.'
+      },
+      homeShort: {
+        title: '⚡ Short Home Circuit — No Equipment (10 min)',
+        summary: 'A quick home session for busy days.',
+        minutes: 10, level: 'Beginner-friendly', equipment: 'None — chair and wall',
+        warmup: '2 min: march in place, arm circles and slow squats.',
+        items: [
+          'March in place — 30 seconds',
+          'Chair squats — 30 seconds',
+          'Wall push-ups — 30 seconds',
+          'Glute bridges — 30 seconds',
+          'Standing knee lifts — 30 seconds',
+          'Repeat the circuit for 2–3 rounds, resting 30 seconds between rounds'
+        ],
+        cooldown: '2 min: slow walking, shoulder rolls and calf stretch.',
+        tip: 'Start with one or two rounds if you are new. Build up gradually.'
+      },
+      homeMobility: {
+        title: '🧘 Gentle Mobility & Balance — Home (8 min)',
+        summary: 'A low-impact reset for rest days and stiff mornings.',
+        minutes: 8, level: 'Gentle', equipment: 'None — chair and wall',
+        warmup: '1 min: easy marching and shoulder rolls.',
+        items: [
+          'Shoulder rolls — 10 slow circles each way',
+          'Cat-cow — 8 slow reps on the floor or in a chair',
+          'Hip flexor stretch — 30 seconds per side (hold a chair if needed)',
+          'Calf stretch — 30 seconds per side',
+          'Chest opener — 30 seconds',
+          'Standing balance — 20 seconds per side near a wall',
+          'Easy breathing — 5 slow breaths'
+        ],
+        cooldown: '1 min: slow breathing and easy walking.',
+        tip: 'Move gently and use the wall or chair for balance.'
+      },
+      walk: {
+        title: '🚶 Easy Walk & Active Recovery (10–15 min)',
+        summary: 'A conversational walk after a meal or whenever you need gentle movement.',
+        minutes: 10, level: 'Gentle', equipment: 'None — comfortable shoes optional',
+        warmup: 'No intense cardio needed—keep cortisol calm.',
+        items: [
+          '10 min easy conversational walk within 15 min after a meal',
+          'Optional 20–30 min relaxed outdoor walk at any time of day',
+          'Pace test: you should be able to hold a full conversation without gasping'
+        ],
+        cooldown: 'Slow down for the last minute; no hard finish needed.',
+        tip: 'Indoor marching works too if it is hot, raining or unsafe outside.'
+      },
       gym: {
-        title: '🏋️ Gym Session — Joint-Friendly Full Body (40 min)',
+        title: '🏋️ Optional Gym Session — Joint-Friendly Full Body (40 min)',
+        summary: 'An extra option only if you already have gym access. Your normal plan does not require a gym.',
+        minutes: 40, level: 'Intermediate', equipment: 'Gym machines (only if already available)',
         warmup: '5 min stationary bike or easy incline treadmill walk.',
         items: [
-          'Seated Leg Press: 3 sets × 12 reps (don’t lock knees at top)',
+          'Seated Leg Press: 3 sets × 12 reps (do not lock knees at the top)',
           'Lat Pulldown: 3 sets × 10–12 reps (squeeze shoulder blades)',
           'Machine Chest Press: 3 sets × 10–12 reps',
           'Seated Cable Row: 3 sets × 12 reps',
           'Seated Leg Curl (or Dumbbell Glute Bridge): 3 sets × 12 reps',
           'Incline Treadmill Cooldown: 10 min moderate pace (3–5% incline)'
-        ]
-      },
-      home: {
-        title: '💪 Home Dumbbell Session — Full Body (35 min)',
-        warmup: '5 min brisk marching in place, arm circles, and 10 slow bodyweight half-squats.',
-        items: [
-          'Dumbbell Goblet Chair Squats: 3 sets × 10–12 reps',
-          'Dumbbell Floor Press: 3 sets × 10–12 reps (shoulder-safe)',
-          'One-Arm Dumbbell Row: 3 sets × 10–12 reps per arm',
-          'Dumbbell Romanian Deadlift (RDL): 3 sets × 10–12 reps',
-          'Seated Dumbbell Overhead Press: 3 sets × 10 reps',
-          'Dumbbell Suitcase Carry: 3 rounds × 30 sec per side'
-        ]
-      },
-      walk: {
-        title: '🚶 Active Recovery & Post-Meal Walking Protocol',
-        warmup: 'No intense cardio needed—keep cortisol calm.',
-        items: [
-          '10 min easy conversational walk within 15 min after breakfast, lunch, and dinner',
-          'Optional 20–30 min relaxed outdoor walk at any time of day',
-          'Pace test: you should be able to hold a full conversation without gasping'
-        ]
+        ],
+        cooldown: '5 min easy walk and stretching.',
+        tip: 'Only use this if a gym is already available to you. Home workouts remain the main plan.'
       }
     };
+    const HOME_WORKOUT_KEYS = ['home', 'homeCore', 'homeShort', 'homeMobility'];
 
     function todayISO() {
       const d = new Date();
@@ -1488,12 +1636,19 @@
       const dt = new Date(Date.UTC(y, m - 1, d));
       return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
     }
-    function workoutTypeForDay(dayNum) {
-      const iso = addDaysISO(state.goal.startDate, dayNum - 1);
+    function workoutTypeForISODate(iso) {
       const dow = dayOfWeekFromISO(iso);
-      if (dow === 1 || dow === 5) return 'gym';
-      if (dow === 3) return 'home';
+      if (dow === 1) return 'home';
+      if (dow === 3) return 'homeCore';
+      if (dow === 5) return 'homeShort';
+      if (dow === 0) return 'homeMobility';
       return 'walk';
+    }
+    function workoutTypeForDay(dayNum) {
+      return workoutTypeForISODate(addDaysISO(state.goal.startDate, dayNum - 1));
+    }
+    function openTodayWorkoutModal() {
+      openWorkoutRoutine(workoutTypeForISODate(todayISO()));
     }
     function getPlanDayForDate(iso) {
       if (!isValidISODate(iso) || !isValidISODate(state.goal.startDate)) return null;
@@ -1592,6 +1747,63 @@
     }
 
     /* Render All */
+    function renderMoveView() {
+      const today = todayISO();
+      const todayType = workoutTypeForISODate(today);
+      const w = WORKOUTS[todayType];
+      const todayEl = document.getElementById('homeWorkoutToday');
+      if (todayEl) {
+        const isHome = HOME_WORKOUT_KEYS.includes(todayType);
+        const badges = [`<span class="badge">${isHome ? '🏠 Home' : '🚶 Walk'}</span>`];
+        if (w.minutes) badges.push(`<span class="badge">⏱️ ${w.minutes} min</span>`);
+        if (w.level) badges.push(`<span class="badge">${escapeHTML(w.level)}</span>`);
+        todayEl.innerHTML = `
+          <div class="workout-meta">${badges.join('')}</div>
+          <h3>${escapeHTML(w.title)}</h3>
+          <p class="muted" style="margin:4px 0 8px;">${escapeHTML(w.summary || '')}</p>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openTodayWorkoutModal()">View today's session</button>
+        `;
+      }
+      const library = document.getElementById('homeWorkoutLibrary');
+      if (library) {
+        library.innerHTML = HOME_WORKOUT_KEYS.map(key => {
+          const routine = WORKOUTS[key];
+          return `
+            <div class="idea-card">
+              <div class="idea-head">
+                <div class="idea-title">${escapeHTML(routine.title)}</div>
+              </div>
+              <div class="idea-tagrow">
+                <span class="badge">No equipment</span>
+                ${routine.minutes ? `<span class="badge">${routine.minutes} min</span>` : ''}
+                ${routine.level ? `<span class="badge">${escapeHTML(routine.level)}</span>` : ''}
+              </div>
+              <div class="idea-items">${escapeHTML(routine.summary || '')}</div>
+              <div class="idea-foot">
+                <button type="button" class="btn btn-outline btn-sm" onclick="openWorkoutRoutine('${key}')">View routine</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+      const gymEl = document.getElementById('optionalGymWorkout');
+      if (gymEl) {
+        const gym = WORKOUTS.gym;
+        gymEl.innerHTML = `
+          <div class="idea-head">
+            <div>
+              <div class="idea-title">${escapeHTML(gym.title)}</div>
+              <div class="idea-items">${escapeHTML(gym.summary || '')}</div>
+            </div>
+            <span class="badge badge-gold">Optional</span>
+          </div>
+          <div class="idea-foot" style="margin-top:10px;">
+            <span class="micro">Only if it is already available—home sessions are the main plan.</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openWorkoutRoutine('gym')">View gym routine</button>
+          </div>
+        `;
+      }
+    }
+
     function renderAll() {
       if (!state.phase2Unlocked) checkGateUnlock(false);
       const g = state.goal;
@@ -1620,6 +1832,7 @@
       renderHealthSyncStatus();
       renderFoodView();
       renderMapFoodCard();
+      renderMoveView();
     }
 
     function renderMap(plan, currentW) {
@@ -1868,7 +2081,7 @@
       if (date > todayISO()) { toast('Check-in date cannot be in the future.'); return; }
       if (weight === null || waist === null) { toast('Enter a valid weight and waist measurement.'); return; }
       if (sleep === null) { toast('Sleep must be between 0 and 24 hours.'); return; }
-      if (workouts === null) { toast('Strength workouts must be between 0 and 3.'); return; }
+      if (workouts === null) { toast('Workouts must be between 0 and 3.'); return; }
       const entry = {
         id: nextPhase2LogId(),
         date, weight, waist, sleep, workouts,
@@ -2198,7 +2411,13 @@
         checkGateUnlock(true);
         toast(`Synced: ${synced.join(', ')}`);
       }
-      if (action === 'walk') switchTab('walk');
+      if (action === 'walk') {
+        switchTab('walk');
+        setTimeout(() => {
+          const walkCard = document.getElementById('walkTrackerCard');
+          if (walkCard) walkCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 350);
+      }
       else if (tab) switchTab(tab);
 
       try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
@@ -2300,7 +2519,7 @@
       document.getElementById('mapSleep').textContent = h.lastSleep != null ? `${h.lastSleep} hrs` : '--';
       document.getElementById('mapSyncNote').textContent = h.lastSyncAt
         ? `Health sync updated ${h.lastSyncAt}.`
-        : 'No phone health sync yet — open Walk & Sync to connect.';
+        : 'No phone health sync yet — open Move to connect.';
       renderShortcutUrl();
     }
 
@@ -2419,6 +2638,7 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
       if (name === 'food') renderFoodView();
       if (name === 'map') renderMapFoodCard();
+      if (name === 'walk') renderMoveView();
     }
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -2526,14 +2746,31 @@
       renderAll();
       toast('Quest plan updated!');
     }
-    function openWorkoutModal() {
-      const w = WORKOUTS[workoutTypeForDay(state.selectedDay)];
+    function renderWorkoutRoutine(w) {
+      const badges = [];
+      if (w.minutes) badges.push(`⏱️ ${w.minutes} min`);
+      if (w.level) badges.push(w.level);
+      if (w.equipment) badges.push(`🧰 ${w.equipment}`);
+      const meta = badges.length ? `<div class="workout-meta workout-modal-meta">${badges.map(b => `<span class="badge">${escapeHTML(b)}</span>`).join('')}</div>` : '';
+      const warmup = w.warmup ? `<p class="muted"><strong>Warm-up:</strong> ${escapeHTML(w.warmup)}</p>` : '';
+      const cooldown = w.cooldown ? `<p class="muted"><strong>Cool-down:</strong> ${escapeHTML(w.cooldown)}</p>` : '';
+      const tip = w.tip ? `<p class="muted">${escapeHTML(w.tip)}</p>` : '';
       document.getElementById('workoutModalTitle').textContent = w.title;
       document.getElementById('workoutModalBody').innerHTML = `
-        <p class="muted"><strong>Warm-up:</strong> ${w.warmup}</p>
-        <ol style="padding-left:20px; line-height:1.7;">${w.items.map(i => `<li>${i}</li>`).join('')}</ol>
+        ${w.summary ? `<p class="muted">${escapeHTML(w.summary)}</p>` : ''}
+        ${meta}${warmup}
+        <ol style="padding-left:20px; line-height:1.7;">${w.items.map(i => `<li>${escapeHTML(i)}</li>`).join('')}</ol>
+        ${cooldown}${tip}
       `;
+    }
+    function openWorkoutRoutine(key) {
+      const w = WORKOUTS[key];
+      if (!w) { toast('Workout option not found.'); return; }
+      renderWorkoutRoutine(w);
       openModal('workoutModal');
+    }
+    function openWorkoutModal() {
+      openWorkoutRoutine(workoutTypeForDay(state.selectedDay));
     }
     function openSyncModal() { openModal('syncModal'); }
 
@@ -2541,6 +2778,8 @@
     let selectedFoodDate = todayISO();
     let selectedWeightDate = todayISO();
     let selectedFoodMeal = '';
+    let selectedSuggestionMeal = '';
+    let mealIdeaOffset = 0;
     let reminderEngineStarted = false;
     let foodSearchTimer = null;
 
@@ -3058,8 +3297,13 @@
       renderFoodView();
     }
     function focusFoodAddForMeal(meal) {
-      if (isValidMealId(meal)) selectedFoodMeal = meal;
+      if (isValidMealId(meal)) {
+        selectedFoodMeal = meal;
+        selectedSuggestionMeal = meal;
+        mealIdeaOffset = 0;
+      }
       renderFoodMealPills();
+      renderMealIdeas();
       const input = document.getElementById('foodSmartInput');
       if (input) {
         input.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3077,7 +3321,11 @@
       if (!raw) { toast('Tell me what you ate first.'); return; }
       const result = parseFoodText(raw);
       const detectedMeal = detectMealFromFoodText(raw);
-      if (detectedMeal) selectedFoodMeal = detectedMeal;
+      if (detectedMeal) {
+        selectedFoodMeal = detectedMeal;
+        selectedSuggestionMeal = detectedMeal;
+        mealIdeaOffset = 0;
+      }
       const meal = currentFoodMeal();
       if (!result.items.length) {
         showFoodAddStatus(result.unknown.length
@@ -3233,6 +3481,157 @@
       if (!holder) return;
       const foods = getQuickFoods();
       holder.innerHTML = foods.map(f => `<button type="button" class="food-chip" onclick="addFoodById('${f.id}')">${escapeHTML(shortFoodName(f.name))}</button>`).join('') || '<span class="micro">No quick picks yet.</span>';
+    }
+    function renderDrinkChips() {
+      const holder = document.getElementById('foodDrinkChips');
+      if (!holder) return;
+      const byId = new Map(getFoodUniverse().map(f => [f.id, f]));
+      holder.innerHTML = QUICK_DRINK_IDS.map(id => byId.get(id)).filter(Boolean).map(food =>
+        `<button type="button" class="food-chip" onclick="addFoodById('${food.id}')">${escapeHTML(shortFoodName(food.name))} <span class="micro">${foodServingCalories(food)} kcal</span></button>`
+      ).join('') || '<span class="micro">No drink options available.</span>';
+    }
+    function suggestionMealId() {
+      if (isValidMealId(selectedSuggestionMeal)) return selectedSuggestionMeal;
+      return currentFoodMeal();
+    }
+    function buildMealIdea(recipe, byId) {
+      const parsedItems = [];
+      let kcal = 0, protein = 0, carbs = 0, fat = 0;
+      for (const req of recipe.items) {
+        const food = byId.get(req.foodId);
+        if (!food) return null;
+        const item = makeParsedFoodItem(food, req.qty, req.unit || '');
+        if (!item) return null;
+        parsedItems.push(item);
+        kcal += Number(item.kcal) || 0;
+        protein += Number(item.protein) || 0;
+        carbs += Number(item.carbs) || 0;
+        fat += Number(item.fat) || 0;
+      }
+      const ingredientText = recipe.items.map(req => {
+        const food = byId.get(req.foodId);
+        const qty = displayFoodQty(req.qty);
+        const prefix = req.unit ? `${qty} ${foodUnitDisplay(req.unit, req.qty)}` : `${qty} ×`;
+        return `${prefix} ${shortFoodName(food.name)}`;
+      }).join(' · ');
+      return {
+        recipe, parsedItems,
+        kcal: Math.round(kcal), protein: Math.round(protein * 10) / 10,
+        carbs: Math.round(carbs * 10) / 10, fat: Math.round(fat * 10) / 10,
+        ingredientText
+      };
+    }
+    function getMealIdeaContext(meal, date) {
+      const byId = new Map(getFoodUniverse().map(f => [f.id, f]));
+      const totals = getFoodDayTotals(date);
+      const plan = getNutritionPlan();
+      const basePlan = computeDynamicPlan();
+      const target = Math.round(plan.target);
+      const remaining = target - totals.kcal;
+      const proteinLeft = Math.max(0, Math.round(basePlan.proteinMin - totals.protein));
+      const shares = { breakfast: 0.25, lunch: 0.35, dinner: 0.30, snack: 0.12 };
+      const ideal = remaining > 0 ? Math.min(remaining, Math.max(200, target * (shares[meal] || 0.25))) : 0;
+      const loggedIds = new Set((getFoodDay(date).items || []).map(it => it.foodId).filter(Boolean));
+      const ranked = [];
+      MEAL_IDEA_RECIPES.filter(recipe => recipe.meals.includes(meal)).forEach(recipe => {
+        const built = buildMealIdea(recipe, byId);
+        if (!built) return;
+        let score = 0;
+        score -= Math.abs(built.kcal - ideal) / 120;
+        if (built.kcal > Math.max(remaining, 0) + 75) score -= 2.5;
+        if (built.kcal <= Math.max(remaining, 0)) score += 0.5;
+        if (remaining < 0) score -= built.kcal / 300;
+        score += Math.min(built.protein, Math.max(proteinLeft, 25)) / 6;
+        const repeats = recipe.items.filter(it => loggedIds.has(it.foodId)).length;
+        score -= repeats * 0.8;
+        ranked.push({ ...built, score });
+      });
+      ranked.sort((a, b) => b.score - a.score || a.kcal - b.kcal || a.recipe.title.localeCompare(b.recipe.title));
+      return { byId, totals, target, remaining, proteinLeft, ranked };
+    }
+    function renderMealIdeas() {
+      const tabs = document.getElementById('mealIdeasTabs');
+      const summary = document.getElementById('mealIdeasSummary');
+      const list = document.getElementById('mealIdeasList');
+      const more = document.getElementById('mealIdeasMoreBtn');
+      if (!tabs || !summary || !list) return;
+      const today = todayISO();
+      if (!isValidISODate(selectedFoodDate) || selectedFoodDate !== today) {
+        tabs.innerHTML = '';
+        summary.textContent = 'Meal ideas use today’s remaining calories. Switch the Day field to today to see suggestions.';
+        list.innerHTML = '';
+        if (more) more.style.display = 'none';
+        return;
+      }
+      const meal = suggestionMealId();
+      const context = getMealIdeaContext(meal, today);
+      tabs.innerHTML = FOOD_MEALS.map(m => `<button type="button" class="food-meal-pill${m.id === meal ? ' active' : ''}" onclick="setMealIdeaMeal('${m.id}')">${m.icon} ${escapeHTML(m.label)}</button>`).join('');
+      const mealInfo = FOOD_MEALS.find(m => m.id === meal);
+      const remainingText = context.remaining >= 0
+        ? `${context.remaining.toLocaleString()} kcal and ${context.proteinLeft} g protein left`
+        : `${Math.abs(context.remaining).toLocaleString()} kcal above today’s target`;
+      summary.textContent = `Ideas for ${mealInfo.label.toLowerCase()} · ${remainingText}.`;
+      const ranked = context.ranked;
+      if (!ranked.length) {
+        list.innerHTML = '<p class="muted">No ideas for this meal yet.</p>';
+        if (more) more.style.display = 'none';
+        return;
+      }
+      const n = ranked.length;
+      const start = n ? ((mealIdeaOffset % n) + n) % n : 0;
+      const shown = n <= 3 ? ranked : [0, 1, 2].map(i => ranked[(start + i) % n]);
+      list.innerHTML = shown.map(idea => {
+        const fit = context.remaining >= 0 && idea.kcal <= context.remaining + 75;
+        const tags = (idea.recipe.tags || []).slice(0, 3).map(tag => `<span class="badge">${escapeHTML(MEAL_IDEA_TAG_LABELS[tag] || tag)}</span>`).join('');
+        return `
+          <div class="idea-card">
+            <div class="idea-head">
+              <div class="idea-title">${escapeHTML(idea.recipe.title)}</div>
+              <div class="food-item-kcal">≈ ${idea.kcal.toLocaleString()} kcal</div>
+            </div>
+            <div class="idea-tagrow">
+              ${fit ? '<span class="badge">Fits remaining</span>' : ''}
+              ${tags}
+            </div>
+            <div class="idea-items">${escapeHTML(idea.ingredientText)}</div>
+            <div class="idea-foot">
+              <span class="micro">${idea.protein} g protein</span>
+              <button type="button" class="btn btn-primary btn-sm" onclick="addMealIdea('${idea.recipe.id}')">＋ Add to ${escapeHTML(mealInfo.label)}</button>
+            </div>
+          </div>`;
+      }).join('');
+      if (more) more.style.display = n > 3 ? 'inline-flex' : 'none';
+    }
+    function setMealIdeaMeal(meal) {
+      if (!isValidMealId(meal)) return;
+      selectedSuggestionMeal = meal;
+      selectedFoodMeal = meal;
+      mealIdeaOffset = 0;
+      renderFoodView();
+    }
+    function showMoreMealIdeas() {
+      mealIdeaOffset += 3;
+      renderMealIdeas();
+    }
+    function addMealIdea(recipeId) {
+      const recipe = MEAL_IDEA_RECIPES.find(r => r.id === recipeId);
+      if (!recipe) return;
+      if (selectedFoodDate !== todayISO()) { toast('Switch to today to use a meal idea.'); return; }
+      const meal = suggestionMealId();
+      if (!recipe.meals.includes(meal)) return;
+      const byId = new Map(getFoodUniverse().map(f => [f.id, f]));
+      const built = buildMealIdea(recipe, byId);
+      if (!built) { toast('That meal idea is unavailable.'); return; }
+      const mealInfo = FOOD_MEALS.find(m => m.id === meal);
+      const added = addParsedFoods(selectedFoodDate, meal, built.parsedItems);
+      if (!added.added) return;
+      saveState();
+      mealIdeaOffset = 0;
+      selectedFoodMeal = meal;
+      selectedSuggestionMeal = meal;
+      renderAll();
+      showFoodAddStatus(`Added ${recipe.title} · ${built.kcal} kcal to ${mealInfo.label}.`);
+      toast('Meal idea added.');
     }
     function renderFoodSearch() {
       const input = document.getElementById('foodSearchInput');
@@ -3456,8 +3855,10 @@
       }
       renderFoodMealPills();
       renderQuickFoods();
+      renderDrinkChips();
       renderFoodSearch();
       renderFoodBudget();
+      renderMealIdeas();
       renderFoodWeightStreak();
       renderFoodMeals();
       renderFoodOutlook();
@@ -3782,6 +4183,8 @@
             selectedFoodDate = todayISO();
             selectedWeightDate = todayISO();
             selectedFoodMeal = '';
+            selectedSuggestionMeal = '';
+            mealIdeaOffset = 0;
             switchTab('food');
             renderFoodView();
           }

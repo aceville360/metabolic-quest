@@ -1,7 +1,7 @@
 {
   "name": "Metabolic Quest — Insulin & Fat Loss Tracker",
   "short_name": "Metabolic Quest",
-  "description": "Adaptive weight-loss tracker with a 14-day metabolic reset, smart food and calorie logging, daily weigh-ins, streak reminders, and multi-month Phase 2/3 tracking.",
+  "description": "Adaptive weight-loss tracker with smart food logging, meal ideas, daily weigh-ins, streak reminders, no-equipment home workouts, and multi-month Phase 2/3 tracking.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -60,6 +60,19 @@
       "short_name": "Log Food",
       "description": "Open the smart food log, daily weigh-in and streak",
       "url": "./index.html?tab=food",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Home Workout",
+      "short_name": "Home Workout",
+      "description": "Open no-equipment home workout suggestions",
+      "url": "./index.html?tab=walk",
       "icons": [
         {
           "src": "./icon-192.png",
