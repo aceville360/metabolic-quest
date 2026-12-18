@@ -310,6 +310,22 @@
     .workout-today h3 { margin: 0 0 4px; }
     .workout-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
     .workout-modal-meta { margin: 6px 0 12px; }
+    /* Daily Compass */
+    .compass-mix { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: #e2e8f0; margin: 6px 0 4px; }
+    .compass-mix span { display: block; height: 100%; }
+    .compass-mix .cm-protein { background: var(--teal-600); }
+    .compass-mix .cm-carbs { background: var(--gold-500); }
+    .compass-mix .cm-fat { background: var(--coral); }
+    .compass-macro-row { margin: 8px 0; }
+    .compass-macro-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; font-weight: 700; color: var(--teal-900); }
+    .compass-macro-track { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 3px; }
+    .compass-macro-fill { height: 100%; border-radius: 999px; }
+    .compass-note { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-top: 1px solid #e2e8f0; font-size: 0.84rem; }
+    .compass-note:first-child { border-top: 0; }
+    .compass-note-icon { flex: 0 0 auto; }
+    .meal-guide-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+    .meal-guide-track { height: 5px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 3px 0 6px; }
+    .meal-guide-fill { height: 100%; border-radius: 999px; background: var(--teal-600); }
     /* Guided onboarding */
     .onboarding-card { border: 2px solid var(--teal-600); background: linear-gradient(135deg, #f0fdfa, #ffffff); }
     .onboarding-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
@@ -499,7 +515,7 @@
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
           <div>
             <h2>🍽️ Smart Food Log</h2>
-            <p class="muted" style="margin:0;">Describe meals naturally, or search foods. Calories and macros update your daily budget, streak and weight projection. <span class="starter-hide">Meal ideas below use your remaining calories and protein.</span></p>
+            <p class="muted" style="margin:0;">Describe meals naturally, or search foods. Calories and macros update your daily budget, streak and weight projection. <span class="starter-hide">Daily Compass turns your target into macro goals and focus notes; Meal Ideas use your remaining calories and protein.</span></p>
           </div>
           <div class="starter-hide" style="display:flex; flex-wrap:wrap; gap:8px;">
             <button class="btn btn-outline btn-sm" onclick="openNutritionProfileModal()">⚙️ Profile</button>
@@ -521,6 +537,18 @@
         <div class="progress-track"><div id="foodBudgetBar" class="progress-fill"></div></div>
         <p id="foodBudgetNote" class="muted" style="margin:8px 0 0;"></p>
         <div id="foodMissingBanner" class="food-alert warn" style="display:none;"></div>
+      </div>
+
+      <div class="card starter-hide" id="dailyCompassCard">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h2>🧭 Daily Compass</h2>
+          <span class="badge badge-gold" id="compassBadge"></span>
+        </div>
+        <p id="compassIntro" class="muted" style="margin-top:0;"></p>
+        <div id="compassMacros"></div>
+        <h3 style="margin:14px 0 0;">Focus notes</h3>
+        <div id="compassNotes"></div>
+        <p class="muted micro" style="margin:8px 0 0;">Protein uses the midpoint of your recommended range. Macro goals are guides, not medical advice; they adjust with your plan and logs.</p>
       </div>
 
       <div class="card starter-hide" id="mealIdeasCard">
@@ -878,7 +906,7 @@
         <h2>⚙️ Smart Nutrition Profile</h2>
         <button class="btn btn-sm btn-outline" onclick="closeModal('nutritionProfileModal')">✕</button>
       </div>
-      <p class="muted">Age, sex and height let the app estimate your resting energy use with the Mifflin–St Jeor equation. Activity level sets your daily energy multiplier.</p>
+      <p class="muted">Age, sex and height let the app estimate your resting energy use with the Mifflin–St Jeor equation. Activity level sets your daily energy multiplier. Your pace changes the calorie target, while your eating style simply filters meal ideas.</p>
       <div id="profileError" class="alert alert-danger" style="display:none;"></div>
       <form id="nutritionProfileForm" onsubmit="saveNutritionProfile(event)">
         <div class="form-row">
@@ -906,6 +934,24 @@
             </select>
           </label>
         </div>
+        <div class="form-row">
+          <label class="field">Weight-loss pace
+            <select id="profilePace">
+              <option value="gentle">Gentle — about 0.25 kg / 0.55 lb a week</option>
+              <option value="steady">Steady — about 0.5 kg / 1.1 lb a week</option>
+              <option value="brisk">Brisk — about 0.75 kg / 1.65 lb a week</option>
+            </select>
+          </label>
+          <label class="field">Meal-idea style
+            <select id="profileFoodStyle">
+              <option value="balanced">Balanced — ideas from all foods</option>
+              <option value="vegetarian">Vegetarian — meat-free, eggs and dairy okay</option>
+              <option value="pescatarian">Pescatarian — vegetarian plus fish and seafood</option>
+              <option value="vegan">Plant-based — no animal products</option>
+            </select>
+          </label>
+        </div>
+        <p class="muted" style="margin:0 0 12px;">Pace changes your daily calorie target. Eating style only filters the Meal Ideas; you can still log any food.</p>
         <button type="submit" class="btn btn-primary">Save profile</button>
       </form>
       <p class="muted" style="margin-top:12px;">These estimates are general guidance, not medical advice. If you take medication, are pregnant or manage a health condition, adjust with a clinician’s guidance.</p>
@@ -1050,6 +1096,19 @@
       { id: 'active', label: 'Very active', factor: 1.725, hint: 'Active job or hard training most days' }
     ];
     const ACTIVITY_FACTOR = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725 };
+    const PACE_OPTIONS = [
+      { id: 'gentle', label: 'Gentle', deficit: 275, weeklyKg: 0.25, hint: 'A smaller daily deficit — about 0.25 kg (0.55 lb) a week.' },
+      { id: 'steady', label: 'Steady', deficit: 550, weeklyKg: 0.5, hint: 'A balanced daily deficit — about 0.5 kg (1.1 lb) a week.' },
+      { id: 'brisk', label: 'Brisk', deficit: 825, weeklyKg: 0.75, hint: 'A larger daily deficit — about 0.75 kg (1.65 lb) a week. The safety floor still applies.' }
+    ];
+    const FOOD_STYLE_OPTIONS = [
+      { id: 'balanced', label: 'Balanced', hint: 'Meal ideas from all foods' },
+      { id: 'vegetarian', label: 'Vegetarian', hint: 'Meat-free ideas; eggs and dairy are included' },
+      { id: 'pescatarian', label: 'Pescatarian', hint: 'Meat-free ideas plus fish and seafood' },
+      { id: 'vegan', label: 'Plant-based', hint: 'Meal ideas without animal products' }
+    ];
+    function getPaceOption(id) { return PACE_OPTIONS.find(p => p.id === id) || PACE_OPTIONS[1]; }
+    function getFoodStyleOption(id) { return FOOD_STYLE_OPTIONS.find(s => s.id === id) || FOOD_STYLE_OPTIONS[0]; }
     const DEFAULT_REMINDER_SETTINGS = {
       enabled: false,
       weightEnabled: true, weightTime: '07:15',
@@ -1182,6 +1241,7 @@
       { id: 'b-eggs-avocado-kachumbari-tea', meals: ['breakfast'], title: 'Eggs, avocado, kachumbari & tea', items: [{ foodId: 'egg', qty: 2 }, { foodId: 'avocado', qty: 0.5 }, { foodId: 'kachumbari', qty: 1 }, { foodId: 'tea_milk', qty: 1 }], tags: ['meat-free','low-starch','light','everyday'] },
       { id: 'b-bread-omelette-orange', meals: ['breakfast'], title: 'Whole-wheat bread, omelette & orange', items: [{ foodId: 'whole_bread', qty: 1 }, { foodId: 'omelette', qty: 1 }, { foodId: 'orange', qty: 1 }], tags: ['meat-free','quick','everyday'] },
       { id: 'b-uji-banana-peanuts', meals: ['breakfast'], title: 'Uji, banana & peanuts', items: [{ foodId: 'uji', qty: 1 }, { foodId: 'banana', qty: 1 }, { foodId: 'peanuts', qty: 1 }], tags: ['plant-based','traditional','everyday'] },
+      { id: 'b-avocado-toast-peanuts', meals: ['breakfast'], title: 'Avocado toast, peanuts & black tea', items: [{ foodId: 'whole_bread', qty: 1 }, { foodId: 'avocado', qty: 0.5 }, { foodId: 'peanuts', qty: 1 }, { foodId: 'black_tea', qty: 1 }], tags: ['plant-based','quick','everyday'] },
       // Lunch and dinner ideas — beans, greens and local staples.
       { id: 'ld-ugali-beans-sukuma', meals: ['lunch','dinner'], title: 'Ugali, beans & sukuma wiki', items: [{ foodId: 'ugali', qty: 1 }, { foodId: 'beans', qty: 1 }, { foodId: 'sukuma_wiki', qty: 1 }], tags: ['meat-free','high-protein','everyday'] },
       { id: 'ld-rice-ndengu-kachumbari', meals: ['lunch','dinner'], title: 'Rice, ndengu & kachumbari', items: [{ foodId: 'white_rice', qty: 1 }, { foodId: 'ndengu', qty: 1 }, { foodId: 'kachumbari', qty: 1 }], tags: ['meat-free','high-protein','everyday'] },
@@ -1190,6 +1250,7 @@
       { id: 'ld-sweetpotato-beans-sukuma', meals: ['lunch','dinner'], title: 'Sweet potato, beans & sukuma wiki', items: [{ foodId: 'sweet_potato', qty: 1 }, { foodId: 'beans', qty: 1 }, { foodId: 'sukuma_wiki', qty: 1 }], tags: ['meat-free','everyday'] },
       { id: 'ld-githeri-avocado', meals: ['lunch','dinner'], title: 'Githeri & avocado', items: [{ foodId: 'githeri', qty: 1 }, { foodId: 'avocado', qty: 1 }], tags: ['meat-free','traditional','everyday'] },
       { id: 'ld-ugali-omena-sukuma', meals: ['lunch','dinner'], title: 'Ugali, omena & sukuma wiki', items: [{ foodId: 'ugali', qty: 1 }, { foodId: 'omena', qty: 1 }, { foodId: 'sukuma_wiki', qty: 1 }], tags: ['high-protein','everyday'] },
+      { id: 'ld-rice-tilapia-kachumbari', meals: ['lunch','dinner'], title: 'Rice, grilled tilapia & kachumbari', items: [{ foodId: 'white_rice', qty: 1 }, { foodId: 'tilapia', qty: 1 }, { foodId: 'kachumbari', qty: 1 }], tags: ['high-protein','everyday'] },
       { id: 'ld-rice-beans-cabbage', meals: ['lunch','dinner'], title: 'Rice, beans & cabbage', items: [{ foodId: 'white_rice', qty: 1 }, { foodId: 'beans', qty: 1 }, { foodId: 'cabbage', qty: 1 }], tags: ['meat-free','everyday'] },
       // Snacks, drinks and extras — no sugary drink suggestions.
       { id: 's-banana-peanuts', meals: ['snack'], title: 'Banana & peanuts', items: [{ foodId: 'banana', qty: 1 }, { foodId: 'peanuts', qty: 1 }], tags: ['meat-free','no-cook','quick','everyday'] },
@@ -1226,7 +1287,7 @@
     const CLOUD_URL = 'https://nvwbscqeyglervlzbouh.supabase.co';
     const CLOUD_PUBLISHABLE_KEY = 'sb_publishable_ZFPWFaEOMhDmsNvsQixL0w_uvLx_GwA';
     const CLOUD_TABLE = 'user_state';
-    const CLOUD_SCHEMA_VERSION = 3;
+    const CLOUD_SCHEMA_VERSION = 4;
     const CLOUD_META_KEY = 'metabolic_quest_cloud_v1';
 
     const WORKOUTS = {
@@ -1363,7 +1424,7 @@
         phase2Unlocked: false,
         phase2Logs: [], // [{ id, date, weight, waist, sleep, workouts, sunlight, zeroGraze, walks, dawn, maint }]
         healthSync: { lastSteps: null, lastSleep: null, lastSyncAt: null, lastSyncDate: null },
-        nutritionProfile: { sex: 'unspecified', age: null, heightCm: null, activity: 'light' },
+        nutritionProfile: { sex: 'unspecified', age: null, heightCm: null, activity: 'light', pace: 'steady', foodStyle: 'balanced' },
         dailyWeights: {}, // { "YYYY-MM-DD": { weightKg: number } }
         foodLogs: {}, // { "YYYY-MM-DD": { complete: false, items: [{ id, meal, name, ... }] } }
         customFoods: [], // user-created foods with calories per serving
@@ -1425,7 +1486,7 @@
         phase2Unlocked: raw.phase2Unlocked === true,
         phase2Logs: [],
         healthSync: { lastSteps: null, lastSleep: null, lastSyncAt: null, lastSyncDate: null },
-        nutritionProfile: { sex: 'unspecified', age: null, heightCm: null, activity: 'light' },
+        nutritionProfile: { sex: 'unspecified', age: null, heightCm: null, activity: 'light', pace: 'steady', foodStyle: 'balanced' },
         dailyWeights: {},
         foodLogs: {},
         customFoods: [],
@@ -1512,7 +1573,9 @@
           sex: ['female', 'male', 'unspecified'].includes(p.sex) ? p.sex : 'unspecified',
           age: age !== null ? Math.round(age) : null,
           heightCm: height !== null ? Math.round(height * 10) / 10 : null,
-          activity: ['sedentary', 'light', 'moderate', 'active'].includes(p.activity) ? p.activity : 'light'
+          activity: ['sedentary', 'light', 'moderate', 'active'].includes(p.activity) ? p.activity : 'light',
+          pace: PACE_OPTIONS.some(x => x.id === p.pace) ? p.pace : 'steady',
+          foodStyle: FOOD_STYLE_OPTIONS.some(x => x.id === p.foodStyle) ? p.foodStyle : 'balanced'
         };
       }
 
@@ -1917,7 +1980,10 @@
       }, 220);
     }
     function guideOpenFeature(feature) {
-      if (feature === 'ideas') {
+      if (feature === 'compass') {
+        switchTab('food');
+        guideScrollTo('dailyCompassCard', null);
+      } else if (feature === 'ideas') {
         switchTab('food');
         guideScrollTo('mealIdeasCard', null);
       } else if (feature === 'workout') {
@@ -1958,6 +2024,7 @@
           ${progress}
           <p class="muted">You’ve set a goal, logged a weight, logged a meal and closed a day. That’s the core loop. Everything else is optional — explore at your own pace.</p>
           <div class="onboarding-next-grid">
+            <button type="button" class="btn btn-outline" onclick="guideOpenFeature('compass')">🧭 Open Daily Compass</button>
             <button type="button" class="btn btn-outline" onclick="guideOpenFeature('ideas')">🥗 See meal ideas</button>
             <button type="button" class="btn btn-outline" onclick="guideOpenFeature('workout')">🏠 Try a home workout</button>
             <button type="button" class="btn btn-outline" onclick="guideOpenFeature('plan')">⚡ View your 14-day plan</button>
@@ -3415,6 +3482,7 @@
     }
     function getNutritionPlan() {
       const profile = state.nutritionProfile || {};
+      const pace = getPaceOption(profile.pace);
       const latestKg = goalWeightToKg(getLatestWeight());
       const hasProfile = !!(profile.age && profile.heightCm);
       let bmr;
@@ -3427,7 +3495,7 @@
       const factor = ACTIVITY_FACTOR[profile.activity] || 1.375;
       const maintenance = bmr * factor;
       const floor = profile.sex === 'female' ? 1200 : profile.sex === 'male' ? 1500 : 1350;
-      const baseTarget = Math.max(floor, maintenance - 550);
+      const baseTarget = Math.max(floor, maintenance - pace.deficit);
       const recent7 = getCompleteFoodDays(7);
       const avg7 = recent7.length ? recent7.reduce((sum, d) => sum + d.kcal, 0) / recent7.length : null;
       const trend14 = getWeightTrend(14, 28);
@@ -3468,6 +3536,10 @@
         maintenance,
         factor,
         hasProfile,
+        pace: pace.id,
+        paceLabel: pace.label,
+        paceDeficit: pace.deficit,
+        paceWeeklyKg: pace.weeklyKg,
         profileIncomplete: !hasProfile,
         baseTarget,
         target,
@@ -3747,6 +3819,17 @@
         `<button type="button" class="food-chip" onclick="addFoodById('${food.id}')">${escapeHTML(shortFoodName(food.name))} <span class="micro">${foodServingCalories(food)} kcal</span></button>`
       ).join('') || '<span class="micro">No drink options available.</span>';
     }
+    const MEAT_FOOD_IDS = new Set(['chicken','chicken_breast','chicken_thigh','beef','goat','pork','nyama_choma']);
+    const FISH_FOOD_IDS = new Set(['tilapia','fish','omena']);
+    const ANIMAL_FOOD_IDS = new Set([...MEAT_FOOD_IDS, ...FISH_FOOD_IDS, 'egg','fried_egg','omelette','milk','skim_milk','tea_milk','coffee_milk','yogurt','greek_yogurt','cheese','butter','honey','protein_powder']);
+    function recipeMatchesFoodStyle(recipe, style) {
+      if (style === 'balanced') return true;
+      const ids = recipe.items.map(it => it.foodId);
+      if (style === 'vegan') return !ids.some(id => ANIMAL_FOOD_IDS.has(id));
+      if (style === 'vegetarian') return !ids.some(id => MEAT_FOOD_IDS.has(id) || FISH_FOOD_IDS.has(id));
+      if (style === 'pescatarian') return !ids.some(id => MEAT_FOOD_IDS.has(id));
+      return true;
+    }
     function suggestionMealId() {
       if (isValidMealId(selectedSuggestionMeal)) return selectedSuggestionMeal;
       return currentFoodMeal();
@@ -3789,8 +3872,9 @@
       const shares = { breakfast: 0.25, lunch: 0.35, dinner: 0.30, snack: 0.12 };
       const ideal = remaining > 0 ? Math.min(remaining, Math.max(200, target * (shares[meal] || 0.25))) : 0;
       const loggedIds = new Set((getFoodDay(date).items || []).map(it => it.foodId).filter(Boolean));
+      const style = getFoodStyleOption(state.nutritionProfile && state.nutritionProfile.foodStyle);
       const ranked = [];
-      MEAL_IDEA_RECIPES.filter(recipe => recipe.meals.includes(meal)).forEach(recipe => {
+      MEAL_IDEA_RECIPES.filter(recipe => recipe.meals.includes(meal) && recipeMatchesFoodStyle(recipe, style.id)).forEach(recipe => {
         const built = buildMealIdea(recipe, byId);
         if (!built) return;
         let score = 0;
@@ -3804,7 +3888,7 @@
         ranked.push({ ...built, score });
       });
       ranked.sort((a, b) => b.score - a.score || a.kcal - b.kcal || a.recipe.title.localeCompare(b.recipe.title));
-      return { byId, totals, target, remaining, proteinLeft, ranked };
+      return { byId, totals, target, remaining, proteinLeft, ranked, style };
     }
     function renderMealIdeas() {
       const tabs = document.getElementById('mealIdeasTabs');
@@ -3827,10 +3911,11 @@
       const remainingText = context.remaining >= 0
         ? `${context.remaining.toLocaleString()} kcal and ${context.proteinLeft} g protein left`
         : `${Math.abs(context.remaining).toLocaleString()} kcal above today’s target`;
-      summary.textContent = `Ideas for ${mealInfo.label.toLowerCase()} · ${remainingText}.`;
+      const stylePrefix = context.style.id === 'balanced' ? 'Ideas' : `${context.style.label} ideas`;
+      summary.textContent = `${stylePrefix} for ${mealInfo.label.toLowerCase()} · ${remainingText}.`;
       const ranked = context.ranked;
       if (!ranked.length) {
-        list.innerHTML = '<p class="muted">No ideas for this meal yet.</p>';
+        list.innerHTML = `<p class="muted">No ${escapeHTML(context.style.label.toLowerCase())} ideas for this meal yet. Try another style in ⚙️ Profile or use the food search below.</p>`;
         if (more) more.style.display = 'none';
         return;
       }
@@ -3953,6 +4038,115 @@
         completeBtn.style.opacity = day.items.length ? '1' : '0.55';
       }
     }
+    function getCompassTargets(plan) {
+      const basePlan = computeDynamicPlan();
+      const calories = Math.round(plan.target);
+      const protein = Math.round((basePlan.proteinMin + basePlan.proteinMax) / 2);
+      const fat = Math.round(Math.max(0, calories * 0.25 / 9));
+      const carbs = Math.round(Math.max(0, calories - protein * 4 - fat * 9) / 4);
+      const totalKcal = Math.max(1, protein * 4 + carbs * 4 + fat * 9);
+      const pPct = Math.round(protein * 4 / totalKcal * 100);
+      const fPct = Math.round(fat * 9 / totalKcal * 100);
+      return { calories, protein, fat, carbs, proteinMin: basePlan.proteinMin, proteinMax: basePlan.proteinMax, pPct, fPct, cPct: 100 - pPct - fPct };
+    }
+    function getMealGuideRanges() {
+      const target = Math.round(getNutritionPlan().target);
+      const shares = { breakfast: [0.20, 0.30], lunch: [0.30, 0.40], dinner: [0.30, 0.40], snack: [0.05, 0.15] };
+      const out = {};
+      Object.keys(shares).forEach(meal => {
+        const lo = shares[meal][0], hi = shares[meal][1];
+        out[meal] = { min: Math.round(target * lo / 10) * 10, max: Math.round(target * hi / 10) * 10 };
+      });
+      return out;
+    }
+    const VEGETABLE_FOOD_IDS = new Set(['sukuma_wiki','managu','terere','kachumbari','spinach','broccoli','carrots','tomato','cucumber','onion','cabbage','kale','salad_greens']);
+    const SWEET_DRINK_FOOD_IDS = new Set(['soda','orange_juice','mango_juice']);
+    function getCompassNotes(date) {
+      const day = getFoodDay(date);
+      const totals = getFoodDayTotals(date);
+      const plan = getNutritionPlan();
+      const targets = getCompassTargets(plan);
+      const style = getFoodStyleOption(state.nutritionProfile && state.nutritionProfile.foodStyle);
+      const notes = [];
+      if (!day.items.length) {
+        notes.push({ icon: '🍽️', text: 'No meals logged for this day yet. Add what you ate or choose a Meal Idea below.' });
+        if (!hasWeightCheckin(date)) notes.push({ icon: '⚖️', text: 'The weigh-in for this day is still open.' });
+        return notes;
+      }
+      const kcalLeft = Math.round(plan.target - totals.kcal);
+      const proteinLeft = Math.max(0, Math.round(targets.protein - totals.protein));
+      if (kcalLeft < -50) {
+        notes.push({ icon: '🧭', text: `You are ${Math.abs(kcalLeft).toLocaleString()} kcal above the target for this day. Keep the next meal light and return to your usual plan tomorrow.` });
+      }
+      if (day.items.some(it => SWEET_DRINK_FOOD_IDS.has(it.foodId))) {
+        notes.push({ icon: '🥤', text: 'Sugary drinks are in this day’s log. Water, plain tea or black coffee are easy swaps.' });
+      }
+      if (proteinLeft >= 15) {
+        const proteinFoods = (style.id === 'vegan' || style.id === 'vegetarian')
+          ? 'beans, ndengu, lentils or tofu'
+          : (style.id === 'pescatarian' ? 'eggs, beans, ndengu, fish or yogurt' : 'eggs, beans, ndengu, chicken or fish');
+        notes.push({ icon: '🥚', text: `Protein is ${proteinLeft} g short. Add ${proteinFoods} to your next meal.` });
+      }
+      if (!day.items.some(it => VEGETABLE_FOOD_IDS.has(it.foodId))) {
+        notes.push({ icon: '🥬', text: 'No vegetables logged yet. Add sukuma wiki, kale, spinach, cabbage or a salad to your next plate.' });
+      }
+      if (kcalLeft > Math.max(300, plan.target * 0.25)) {
+        notes.push({ icon: '🧭', text: `You have ${kcalLeft.toLocaleString()} kcal of room left. Build your next plate with a protein, some vegetables and a sensible starch.` });
+      }
+      if (!hasWeightCheckin(date)) {
+        notes.push({ icon: '⚖️', text: 'Your weight check-in for this day is still open.' });
+      }
+      if (day.complete) {
+        notes.push({ icon: '✅', text: 'Day marked complete — this log will feed your next plan update.' });
+      }
+      if (!notes.length) notes.push({ icon: '✅', text: 'Your macros are tracking near target. Keep logging so the plan stays tuned to you.' });
+      return notes.slice(0, 3);
+    }
+    function renderDailyCompass() {
+      const card = document.getElementById('dailyCompassCard');
+      if (!card) return;
+      const date = selectedFoodDate;
+      const plan = getNutritionPlan();
+      const targets = getCompassTargets(plan);
+      const totals = getFoodDayTotals(date);
+      const pace = getPaceOption(plan.pace);
+      const style = getFoodStyleOption(state.nutritionProfile && state.nutritionProfile.foodStyle);
+      const badge = document.getElementById('compassBadge');
+      const intro = document.getElementById('compassIntro');
+      const macrosEl = document.getElementById('compassMacros');
+      const notesEl = document.getElementById('compassNotes');
+      if (badge) badge.textContent = `${pace.label} pace · ${style.label}`;
+      if (intro) intro.textContent = `Macro guide for ${formatFullDateShort(date)}. It follows your ${pace.label.toLowerCase()} pace and ${style.label.toLowerCase()} meal-idea style. Change them in ⚙️ Profile.`;
+      if (macrosEl) {
+        const macroDefs = [
+          { key: 'protein', label: 'Protein', cur: totals.protein, target: targets.protein, color: 'var(--teal-600)', cls: 'cm-protein' },
+          { key: 'carbs', label: 'Carbs', cur: totals.carbs, target: targets.carbs, color: 'var(--gold-500)', cls: 'cm-carbs' },
+          { key: 'fat', label: 'Fat', cur: totals.fat, target: targets.fat, color: 'var(--coral)', cls: 'cm-fat' }
+        ];
+        const mix = `
+          <div class="compass-mix" aria-hidden="true">
+            <span class="cm-protein" style="width:${Math.max(0, targets.pPct)}%;"></span>
+            <span class="cm-carbs" style="width:${Math.max(0, targets.cPct)}%;"></span>
+            <span class="cm-fat" style="width:${Math.max(0, targets.fPct)}%;"></span>
+          </div>
+          <div class="micro">Target mix — protein ${targets.pPct}% · carbs ${targets.cPct}% · fat ${targets.fPct}%</div>`;
+        const rows = macroDefs.map(m => {
+          const actual = Number(m.cur) || 0;
+          const target = Math.max(1, m.target);
+          const over = actual > target;
+          const pct = Math.min(100, actual / target * 100);
+          return `
+            <div class="compass-macro-row">
+              <div class="compass-macro-head"><span>${m.label}</span><span>${Math.round(actual)} / ${target} g${over ? ' · above goal' : ''}</span></div>
+              <div class="compass-macro-track" aria-hidden="true"><div class="compass-macro-fill" style="width:${pct}%; background:${m.color};"></div></div>
+            </div>`;
+        }).join('');
+        macrosEl.innerHTML = mix + rows;
+      }
+      if (notesEl) {
+        notesEl.innerHTML = getCompassNotes(date).map(n => `<div class="compass-note"><span class="compass-note-icon">${n.icon}</span><span>${escapeHTML(n.text)}</span></div>`).join('');
+      }
+    }
     function renderFoodWeightStreak() {
       const streak = getCheckinStreak();
       const today = todayISO();
@@ -4000,11 +4194,19 @@
       if (!holder) return;
       const date = selectedFoodDate;
       const day = getFoodDay(date);
+      const mealGuides = getMealGuideRanges();
       const mealBlocks = FOOD_MEALS.map(meal => {
         const items = day.items.filter(it => it.meal === meal.id);
         const kcal = Math.round(items.reduce((sum, it) => sum + (Number(it.kcal) || 0), 0));
         const protein = Math.round(items.reduce((sum, it) => sum + (Number(it.protein) || 0), 0) * 10) / 10;
         const empty = items.length ? '' : `<p class="muted" style="margin:6px 0 0;">Nothing logged for ${escapeHTML(meal.label.toLowerCase())}.</p>`;
+        const guide = mealGuides[meal.id];
+        const guideHtml = guide ? `
+          <div class="meal-guide-meta">
+            <span class="micro">Meal guide: ${guide.min.toLocaleString()}–${guide.max.toLocaleString()} kcal</span>
+            ${kcal > guide.max ? '<span class="micro" style="color:var(--coral);font-weight:700;">above guide</span>' : ''}
+          </div>
+          <div class="meal-guide-track" aria-hidden="true"><div class="meal-guide-fill" style="width:${Math.min(100, kcal / Math.max(1, guide.max) * 100)}%; background:${kcal > guide.max ? 'var(--coral)' : 'var(--teal-600)'};"></div></div>` : '';
         const rows = items.map(it => `
           <div class="food-item">
             <div>
@@ -4026,11 +4228,12 @@
                 <button type="button" class="btn btn-outline btn-sm" onclick="focusFoodAddForMeal('${meal.id}')">＋</button>
               </div>
             </div>
+            ${guideHtml}
             ${rows}${empty}
           </div>
         `;
       }).join('');
-      holder.innerHTML = `<p class="muted" style="margin-top:0;">${day.complete ? '✅ Marked complete — this day counts toward your projection.' : 'Still logging — mark the day complete when you are done.'}</p>` + mealBlocks;
+      holder.innerHTML = `<p class="muted" style="margin-top:0;">${day.complete ? '✅ Marked complete — this day counts toward your projection.' : 'Still logging — mark the day complete when you are done.'} Meal guides are reference ranges from your daily target.</p>` + mealBlocks;
     }
     function renderFoodOutlook() {
       const holder = document.getElementById('foodOutlook');
@@ -4066,7 +4269,7 @@
         </div>
         ${alert}
         ${guidance}
-        <p class="muted" style="margin-bottom:0;">Daily target = estimated maintenance − 550 kcal, with a safety floor and a 100 kcal recovery adjustment when your recent logs show you are off track. Estimates only; adjust with a clinician if you have a medical condition.</p>
+        <p class="muted" style="margin-bottom:0;">Daily target uses a ${escapeHTML(String(plan.paceLabel || 'Steady').toLowerCase())} pace: estimated maintenance − ${plan.paceDeficit || 550} kcal, with a safety floor and a 100 kcal recovery adjustment when your recent logs show you are off track. Estimates only; adjust with a clinician if you have a medical condition.</p>
       `;
     }
     function renderFoodMissingBanner() {
@@ -4115,6 +4318,7 @@
       renderDrinkChips();
       renderFoodSearch();
       renderFoodBudget();
+      renderDailyCompass();
       renderMealIdeas();
       renderFoodWeightStreak();
       renderFoodMeals();
@@ -4161,6 +4365,8 @@
       document.getElementById('profileAge').value = p.age || '';
       document.getElementById('profileHeight').value = p.heightCm || '';
       document.getElementById('profileActivity').value = ACTIVITY_FACTOR[p.activity] ? p.activity : 'light';
+      document.getElementById('profilePace').value = getPaceOption(p.pace).id;
+      document.getElementById('profileFoodStyle').value = getFoodStyleOption(p.foodStyle).id;
       document.getElementById('profileError').style.display = 'none';
       openModal('nutritionProfileModal');
     }
@@ -4175,16 +4381,20 @@
       if (heightRaw && height === null) { err.textContent = 'Enter a height between 100 and 250 cm, or leave it blank.'; err.style.display = 'block'; return; }
       const sex = document.getElementById('profileSex').value;
       const activity = document.getElementById('profileActivity').value;
+      const pace = document.getElementById('profilePace').value;
+      const foodStyle = document.getElementById('profileFoodStyle').value;
       state.nutritionProfile = {
         sex: ['female','male','unspecified'].includes(sex) ? sex : 'unspecified',
         age: age !== null ? Math.round(age) : null,
         heightCm: height !== null ? Math.round(height * 10) / 10 : null,
-        activity: ACTIVITY_FACTOR[activity] ? activity : 'light'
+        activity: ACTIVITY_FACTOR[activity] ? activity : 'light',
+        pace: PACE_OPTIONS.some(x => x.id === pace) ? pace : 'steady',
+        foodStyle: FOOD_STYLE_OPTIONS.some(x => x.id === foodStyle) ? foodStyle : 'balanced'
       };
       saveState();
       closeModal('nutritionProfileModal');
       renderAll();
-      toast('Nutrition profile saved. Your calorie target has been recalculated.');
+      toast('Nutrition profile saved. Your target and meal ideas are updated.');
     }
 
     function nextCustomFoodId() {
@@ -4570,7 +4780,7 @@
       if (s.foodLogs && typeof s.foodLogs === 'object' && Object.values(s.foodLogs).some(day => day && Array.isArray(day.items) && day.items.length)) return true;
       if (s.dailyWeights && typeof s.dailyWeights === 'object' && Object.keys(s.dailyWeights).length) return true;
       if (Array.isArray(s.customFoods) && s.customFoods.length) return true;
-      if (s.nutritionProfile && (s.nutritionProfile.age || s.nutritionProfile.heightCm || s.nutritionProfile.sex !== 'unspecified' || s.nutritionProfile.activity !== 'light')) return true;
+      if (s.nutritionProfile && (s.nutritionProfile.age || s.nutritionProfile.heightCm || s.nutritionProfile.sex !== 'unspecified' || s.nutritionProfile.activity !== 'light' || s.nutritionProfile.pace !== 'steady' || s.nutritionProfile.foodStyle !== 'balanced')) return true;
       if (s.reminderSettings && s.reminderSettings.enabled) return true;
       return false;
     }
