@@ -310,6 +310,28 @@
     .workout-today h3 { margin: 0 0 4px; }
     .workout-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
     .workout-modal-meta { margin: 6px 0 12px; }
+    /* Guided onboarding */
+    .onboarding-card { border: 2px solid var(--teal-600); background: linear-gradient(135deg, #f0fdfa, #ffffff); }
+    .onboarding-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .onboarding-top h2 { margin: 6px 0 0; }
+    .onboarding-progress { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .onboarding-step { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); font-size: 0.72rem; font-weight: 700; color: var(--muted); background: #fff; }
+    .onboarding-step.done { background: var(--teal-50); color: var(--teal-800); border-color: var(--teal-100); }
+    .onboarding-step.current { background: var(--teal-700); color: #fff; border-color: var(--teal-700); }
+    .onboarding-step-num { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: rgba(0,0,0,0.07); font-size: 10px; }
+    .onboarding-step.done .onboarding-step-num { background: var(--teal-600); color: #fff; }
+    .onboarding-step.current .onboarding-step-num { background: rgba(255,255,255,0.22); }
+    .onboarding-current { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px; margin: 10px 0; }
+    .onboarding-icon { font-size: 1.8rem; line-height: 1; flex: 0 0 auto; }
+    .onboarding-current h3 { margin: 0 0 3px; }
+    .onboarding-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .onboarding-next-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 12px 0; }
+    .onboarding-next-grid .btn { justify-content: flex-start; text-align: left; }
+    .starter-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin: 0 0 12px; background: var(--gold-100); border: 1.5px solid var(--gold-500); border-radius: 12px; color: #78350f; position: sticky; top: 8px; z-index: 60; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); }
+    .starter-banner strong { color: #78350f; }
+    body.starter-mode .starter-hide { display: none !important; }
+    body.starter-mode .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    body.starter-mode .tab-btn[data-tab="phase1"], body.starter-mode .tab-btn[data-tab="phase2"] { display: none; }
     @media (max-width: 420px) {
       .tabs { gap: 4px; }
       .tab-btn { padding: 8px 2px; font-size: 0.7rem; }
@@ -329,14 +351,14 @@
       <div class="header-actions">
         <button class="btn btn-ghost" onclick="openCloudModal()">☁️ Cloud</button>
         <button class="btn btn-ghost" onclick="openGoalModal()">⚙️ My Goal</button>
-        <button class="btn btn-ghost" onclick="openSyncModal()">🔄 Backup / Sync</button>
+        <button class="btn btn-ghost starter-hide" onclick="openSyncModal()">🔄 Backup / Sync</button>
       </div>
     </div>
   </header>
 
   <div class="container">
     <!-- Smart PWA Install Banner -->
-    <div id="installBanner" class="install-banner">
+    <div id="installBanner" class="install-banner starter-hide">
       <div>
         <strong>📲 Install Metabolic Quest on your Home Screen</strong>
         <div id="installText" class="muted">Works offline like a native app with 1-tap access.</div>
@@ -356,12 +378,21 @@
       <button class="tab-btn" data-tab="walk" onclick="switchTab('walk')"><span>🏃</span>Move</button>
     </nav>
 
+    <div id="starterBanner" class="starter-banner" style="display:none;"></div>
+
     <!-- TAB 1: QUEST MAP -->
     <section id="tab-map" class="tab-panel active">
+      <div class="card onboarding-card" id="onboardingGuideCard" style="display:none;">
+        <div id="onboardingGuide"></div>
+      </div>
+
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <h2 id="questHeadline">Expedition Overview</h2>
-          <span id="timelineBadge" class="badge badge-gold"></span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="timelineBadge" class="badge badge-gold"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="guideReopenBtn" onclick="reopenOnboarding()">❔ How to use</button>
+          </div>
         </div>
         <div class="grid-4" style="margin-top:10px;">
           <div class="stat-box"><div class="stat-label">Current Weight</div><div class="stat-value" id="statCurrent">--</div></div>
@@ -376,14 +407,14 @@
           </div>
           <div class="progress-track"><div id="overallProgressBar" class="progress-fill"></div></div>
         </div>
-        <div class="grid-2" style="margin-top:12px;">
+        <div class="grid-2 starter-hide" style="margin-top:12px;">
           <div class="stat-box"><div class="stat-label" id="mapStepsLabel">Latest Synced Steps</div><div class="stat-value" id="mapSteps">--</div></div>
           <div class="stat-box"><div class="stat-label" id="mapSleepLabel">Latest Synced Sleep</div><div class="stat-value" id="mapSleep">--</div></div>
         </div>
-        <p id="mapSyncNote" class="muted" style="margin:8px 0 0;"></p>
+        <p id="mapSyncNote" class="muted starter-hide" style="margin:8px 0 0;"></p>
       </div>
 
-      <div class="card" id="mapFoodCard">
+      <div class="card starter-hide" id="mapFoodCard">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <h2>🍽️ Today's Fuel &amp; Streak</h2>
           <button class="btn btn-primary btn-sm" onclick="switchTab('food')">Open food log →</button>
@@ -398,7 +429,7 @@
         <p id="mapFoodNote" class="muted" style="margin:8px 0 0;"></p>
       </div>
 
-      <div class="card">
+      <div class="card starter-hide" id="treasureMapCard">
         <h2>🗺️ 3-Zone Treasure Map</h2>
         <div class="map-zone">
           <h3>Zone 1: 14-Day Metabolic Reset (Ignition)</h3>
@@ -468,9 +499,9 @@
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
           <div>
             <h2>🍽️ Smart Food Log</h2>
-            <p class="muted" style="margin:0;">Describe meals naturally, or search foods. Calories and macros update your daily budget, streak and weight projection. Meal ideas below use your remaining calories and protein.</p>
+            <p class="muted" style="margin:0;">Describe meals naturally, or search foods. Calories and macros update your daily budget, streak and weight projection. <span class="starter-hide">Meal ideas below use your remaining calories and protein.</span></p>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <div class="starter-hide" style="display:flex; flex-wrap:wrap; gap:8px;">
             <button class="btn btn-outline btn-sm" onclick="openNutritionProfileModal()">⚙️ Profile</button>
             <button class="btn btn-outline btn-sm" onclick="openReminderModal()">⏰ Reminders</button>
           </div>
@@ -492,7 +523,7 @@
         <div id="foodMissingBanner" class="food-alert warn" style="display:none;"></div>
       </div>
 
-      <div class="card">
+      <div class="card starter-hide" id="mealIdeasCard">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <h2>🥗 Meal Ideas</h2>
           <button type="button" class="btn btn-outline btn-sm" id="mealIdeasMoreBtn" onclick="showMoreMealIdeas()">↻ More ideas</button>
@@ -503,7 +534,7 @@
         <div id="mealIdeasList" class="meal-idea-grid"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="dailyWeightCard">
         <h2>⚖️ Daily Weigh-In &amp; Streak</h2>
         <p class="muted">Log your weight daily to keep the streak alive. A check-in day counts when you log both your weight and at least one food.</p>
         <p id="foodStreakNote" class="muted"></p>
@@ -524,7 +555,7 @@
         <div id="dailyWeightHistory" class="muted"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="foodAddCard">
         <h2>➕ Add Food</h2>
         <p class="muted" style="margin-top:0;">Type what you ate in plain language, e.g. <em>2 eggs, chapati, tea with milk</em>. Separate different foods with commas or “and”. You can also tap a quick pick or search.</p>
         <div id="foodMealPills" class="chip-row"></div>
@@ -552,12 +583,12 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card starter-hide" id="foodLogCard">
         <h2>🍽️ Food Log</h2>
         <div id="foodMealsContainer"></div>
       </div>
 
-      <div class="card">
+      <div class="card starter-hide" id="smartOutlookCard">
         <h2>🧠 Smart Outlook</h2>
         <div id="foodOutlook"></div>
       </div>
@@ -657,7 +688,7 @@
         <p id="gpsStatus" class="muted" style="text-align:center; margin-top:8px;">GPS idle (indoor cadence fallback automatically active if indoors).</p>
       </div>
 
-      <div class="card" id="optionalGymCard">
+      <div class="card starter-hide" id="optionalGymCard">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <h2>🏋️ Gym Option — Optional</h2>
           <span class="badge badge-gold">Only if you already have access</span>
@@ -666,7 +697,7 @@
         <div id="optionalGymWorkout"></div>
       </div>
 
-      <div class="card">
+      <div class="card starter-hide">
         <h2>🦉 Coach Spark Reminders &amp; Phone Calendar (.ics)</h2>
         <p class="muted">Browser notifications only fire while the tab is open—download the <code>.ics</code> file below to import all 5 daily Coach Spark nudges straight into your Android or iPhone calendar so your phone buzzes reliably every day.</p>
         <div id="remindersList" style="margin:10px 0;"></div>
@@ -676,7 +707,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card starter-hide">
         <h2>📱 Phone Health Sync (1-Tap URL Bridge &amp; File Import)</h2>
         <p class="muted"><strong>1-Tap URL Bridge (iOS Apple Shortcuts / Android MacroDroid):</strong> Open your app URL with query parameters like <code>?steps=7500&amp;sleep=7.5&amp;weight=125&amp;waist=112</code> to auto-log health metrics straight into Metabolic Quest.</p>
         <p class="muted">In Phase 2, synced weight and waist update today's check-in. During Phase 1, they fill the next empty Day 1, Day 7, or Day 14 checkpoint.</p>
@@ -704,9 +735,10 @@
   <div id="goalModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
-        <h2>⚙️ Set Your Metabolic Quest Goal</h2>
+        <h2 id="goalModalTitle">⚙️ Set Your Metabolic Quest Goal</h2>
         <button class="btn btn-sm btn-outline" onclick="closeModal('goalModal')">✕</button>
       </div>
+      <p id="goalIntro" class="muted" style="margin-top:0;"></p>
       <form id="goalForm" onsubmit="saveGoalForm(event)">
         <div class="form-row">
           <label class="field">Your Name<input type="text" id="gName" placeholder="e.g. Alex" maxlength="80" required /></label>
@@ -729,7 +761,7 @@
         </div>
         <div id="goalError" class="alert alert-danger" style="display:none;"></div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
-          <button type="submit" class="btn btn-primary">Save &amp; Build My Plan</button>
+          <button type="submit" class="btn btn-primary" id="goalSubmitBtn">Save &amp; Build My Plan</button>
         </div>
         <p class="muted" style="margin:10px 0 0;">Device-only mode works without an account. To sync between devices, create a cloud account later from ☁️ Cloud. Meal logging, calorie budget, daily weigh-ins, and reminders are in 🍽️ Food. Home workout suggestions are in 🏃 Move.</p>
       </form>
@@ -1194,7 +1226,7 @@
     const CLOUD_URL = 'https://nvwbscqeyglervlzbouh.supabase.co';
     const CLOUD_PUBLISHABLE_KEY = 'sb_publishable_ZFPWFaEOMhDmsNvsQixL0w_uvLx_GwA';
     const CLOUD_TABLE = 'user_state';
-    const CLOUD_SCHEMA_VERSION = 2;
+    const CLOUD_SCHEMA_VERSION = 3;
     const CLOUD_META_KEY = 'metabolic_quest_cloud_v1';
 
     const WORKOUTS = {
@@ -1335,7 +1367,8 @@
         dailyWeights: {}, // { "YYYY-MM-DD": { weightKg: number } }
         foodLogs: {}, // { "YYYY-MM-DD": { complete: false, items: [{ id, meal, name, ... }] } }
         customFoods: [], // user-created foods with calories per serving
-        reminderSettings: { ...DEFAULT_REMINDER_SETTINGS }
+        reminderSettings: { ...DEFAULT_REMINDER_SETTINGS },
+        onboarding: { active: true, completed: false, dismissed: false, completedAt: null }
       };
     }
 
@@ -1360,7 +1393,7 @@
 
     function isBackupPayload(raw) {
       return !!raw && typeof raw === 'object' && !Array.isArray(raw) &&
-        ['initialized','goal','bodyLogs','phase1Habits','phase2Logs','phase2Unlocked','healthSync','nutritionProfile','foodLogs','dailyWeights','customFoods','reminderSettings'].some(k => Object.prototype.hasOwnProperty.call(raw, k));
+        ['initialized','goal','bodyLogs','phase1Habits','phase2Logs','phase2Unlocked','healthSync','nutritionProfile','foodLogs','dailyWeights','customFoods','reminderSettings','onboarding'].some(k => Object.prototype.hasOwnProperty.call(raw, k));
     }
 
     function normalizeState(raw) {
@@ -1396,7 +1429,8 @@
         dailyWeights: {},
         foodLogs: {},
         customFoods: [],
-        reminderSettings: { ...DEFAULT_REMINDER_SETTINGS }
+        reminderSettings: { ...DEFAULT_REMINDER_SETTINGS },
+        onboarding: { ...base.onboarding }
       };
 
       if (raw.phase1Habits && typeof raw.phase1Habits === 'object' && !Array.isArray(raw.phase1Habits)) {
@@ -1586,6 +1620,20 @@
           streakEnabled: r.streakEnabled !== false,
           streakTime: isValidTime(r.streakTime) ? r.streakTime : defaults.streakTime
         };
+      }
+
+      if (raw.onboarding && typeof raw.onboarding === 'object' && !Array.isArray(raw.onboarding)) {
+        const o = raw.onboarding;
+        const dismissed = o.dismissed === true;
+        out.onboarding = {
+          active: o.active === true && !dismissed,
+          completed: o.completed === true,
+          dismissed,
+          completedAt: typeof o.completedAt === 'string' ? o.completedAt.slice(0, 40) : null
+        };
+      } else if (raw.initialized === true) {
+        // Existing users should not suddenly be placed in the first-run guide.
+        out.onboarding = { active: false, completed: false, dismissed: true, completedAt: null };
       }
       return out;
     }
@@ -1804,7 +1852,181 @@
       }
     }
 
+    /* === First-run onboarding & progressive feature reveal === */
+    function hasAnyDailyWeight() {
+      return Object.keys(state.dailyWeights || {}).filter(isValidISODate).length > 0;
+    }
+    function hasAnyFoodLogged() {
+      return Object.values(state.foodLogs || {}).some(day => day && Array.isArray(day.items) && day.items.length > 0);
+    }
+    function hasAnyCompletedFoodDay() {
+      return Object.values(state.foodLogs || {}).some(day => day && day.complete === true);
+    }
+    function getOnboardingSteps() {
+      return [
+        { id: 'goal', short: 'Goal', icon: '🎯', title: 'Set your goal', desc: 'Choose your starting weight, target and today’s start date. It takes a minute and you can change it later.', cta: 'Set my goal', action: 'guideGoToGoal()', done: state.initialized === true },
+        { id: 'weight', short: 'Weight', icon: '⚖️', title: 'Log your weight', desc: 'Step on the scale and add today’s number. One number is enough.', cta: 'Log my weight', action: 'guideGoToWeight()', done: hasAnyDailyWeight() },
+        { id: 'meal', short: 'Meal', icon: '🍽️', title: 'Log your first meal', desc: 'Type what you ate, search a food or tap a quick pick. Estimates are fine.', cta: 'Log a meal', action: 'guideGoToMeal()', done: hasAnyFoodLogged() },
+        { id: 'complete', short: 'Finish', icon: '✅', title: 'Mark the day complete', desc: 'When you finish logging, tap Mark day complete. That locks the day in for your smart projections.', cta: 'Mark day complete', action: 'guideGoToComplete()', done: hasAnyCompletedFoodDay() }
+      ];
+    }
+    function isStarterMode() {
+      const o = state.onboarding || {};
+      return o.active === true && o.completed !== true && o.dismissed !== true;
+    }
+    function syncOnboardingCompletion() {
+      const o = state.onboarding;
+      if (!o || !o.active || o.completed || o.dismissed) return false;
+      const steps = getOnboardingSteps();
+      if (!steps.every(step => step.done)) return false;
+      o.completed = true;
+      o.completedAt = new Date().toISOString();
+      saveState();
+      toast('Basics complete — the rest of the app is now unlocked.');
+      return true;
+    }
+    function guideScrollTo(id, focusId) {
+      setTimeout(() => {
+        const target = document.getElementById(id);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const focusTarget = focusId ? document.getElementById(focusId) : null;
+        if (focusTarget) focusTarget.focus({ preventScroll: true });
+      }, 220);
+    }
+    function guideGoToGoal() { switchTab('map'); openGoalModal(); }
+    function guideGoToWeight() {
+      selectedFoodDate = todayISO();
+      selectedWeightDate = todayISO();
+      switchTab('food');
+      guideScrollTo('dailyWeightCard', 'dailyWeightValue');
+    }
+    function guideGoToMeal() {
+      selectedFoodDate = todayISO();
+      switchTab('food');
+      guideScrollTo('foodAddCard', 'foodSmartInput');
+    }
+    function guideGoToComplete() {
+      selectedFoodDate = todayISO();
+      switchTab('food');
+      setTimeout(() => {
+        const btn = document.getElementById('foodDayCompleteBtn');
+        if (btn) {
+          btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (!btn.disabled) btn.focus({ preventScroll: true });
+        }
+      }, 220);
+    }
+    function guideOpenFeature(feature) {
+      if (feature === 'ideas') {
+        switchTab('food');
+        guideScrollTo('mealIdeasCard', null);
+      } else if (feature === 'workout') {
+        switchTab('walk');
+        guideScrollTo('homeWorkoutToday', null);
+      } else if (feature === 'plan') {
+        switchTab('phase1');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (feature === 'profile') {
+        openNutritionProfileModal();
+      } else if (feature === 'reminders') {
+        openReminderModal();
+      }
+    }
+    function renderOnboardingGuide() {
+      const card = document.getElementById('onboardingGuideCard');
+      const holder = document.getElementById('onboardingGuide');
+      const reopen = document.getElementById('guideReopenBtn');
+      if (!card || !holder) return;
+      const o = state.onboarding || {};
+      const active = o.active === true && o.dismissed !== true;
+      if (reopen) reopen.style.display = active ? 'none' : 'inline-flex';
+      if (!active) { card.style.display = 'none'; holder.innerHTML = ''; return; }
+      const steps = getOnboardingSteps();
+      const current = steps.find(step => !step.done);
+      const allDone = o.completed === true || !current;
+      card.style.display = 'block';
+      const progress = `
+        <div class="onboarding-progress">
+          ${steps.map((step, idx) => `<span class="onboarding-step${step.done ? ' done' : (current && step.id === current.id ? ' current' : '')}"><span class="onboarding-step-num">${step.done ? '✓' : idx + 1}</span>${escapeHTML(step.short)}</span>`).join('')}
+        </div>`;
+      if (allDone) {
+        holder.innerHTML = `
+          <div class="onboarding-top">
+            <div><span class="badge">Start here</span><h2>You’ve got the basics</h2></div>
+            <span class="badge badge-gold">4 of 4</span>
+          </div>
+          ${progress}
+          <p class="muted">You’ve set a goal, logged a weight, logged a meal and closed a day. That’s the core loop. Everything else is optional — explore at your own pace.</p>
+          <div class="onboarding-next-grid">
+            <button type="button" class="btn btn-outline" onclick="guideOpenFeature('ideas')">🥗 See meal ideas</button>
+            <button type="button" class="btn btn-outline" onclick="guideOpenFeature('workout')">🏠 Try a home workout</button>
+            <button type="button" class="btn btn-outline" onclick="guideOpenFeature('plan')">⚡ View your 14-day plan</button>
+          </div>
+          <div class="onboarding-actions">
+            <button type="button" class="btn btn-primary" onclick="finishOnboarding()">Done — back to today</button>
+            <span class="micro">More tools are ready in the tabs whenever you want them.</span>
+          </div>`;
+        return;
+      }
+      holder.innerHTML = `
+        <div class="onboarding-top">
+          <div><span class="badge">Start here</span><h2>One small step at a time</h2></div>
+          <span class="badge badge-gold">Step ${steps.indexOf(current) + 1} of ${steps.length}</span>
+        </div>
+        <p class="muted" style="margin-top:8px;">The full app can be busy. Do just this next step — you can skip the guide and show everything whenever you like.</p>
+        ${progress}
+        <div class="onboarding-current">
+          <div class="onboarding-icon">${current.icon}</div>
+          <div><h3>${escapeHTML(current.title)}</h3><p class="muted" style="margin:0;">${escapeHTML(current.desc)}</p></div>
+        </div>
+        <div class="onboarding-actions">
+          <button type="button" class="btn btn-primary" onclick="${current.action}">${escapeHTML(current.cta)} →</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="skipOnboarding()">Skip guide</button>
+        </div>`;
+    }
+    function renderStarterBanner() {
+      const el = document.getElementById('starterBanner');
+      if (!el) return;
+      const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+      if (!isStarterMode() || activeTab === 'map') { el.style.display = 'none'; return; }
+      const steps = getOnboardingSteps();
+      const idx = steps.findIndex(step => !step.done);
+      if (idx < 0) { el.style.display = 'none'; return; }
+      const step = steps[idx];
+      el.innerHTML = `
+        <strong>Start here · Step ${idx + 1}: ${escapeHTML(step.title)}</strong>
+        <button type="button" class="btn btn-primary btn-sm" onclick="${step.action}">${escapeHTML(step.cta)} →</button>`;
+      el.style.display = 'flex';
+    }
+    function skipOnboarding() {
+      if (!state.onboarding) return;
+      state.onboarding.active = false;
+      state.onboarding.dismissed = true;
+      saveState();
+      renderAll();
+      toast('Guide hidden — the full app is available. Reopen it from Map → How to use.');
+    }
+    function finishOnboarding() {
+      if (!state.onboarding) return;
+      state.onboarding.active = false;
+      state.onboarding.dismissed = true;
+      saveState();
+      renderAll();
+      toast('Guide closed. Reopen it any time from Map → How to use.');
+    }
+    function reopenOnboarding() {
+      if (!state.onboarding) state.onboarding = { active: true, completed: false, dismissed: false, completedAt: null };
+      state.onboarding.active = true;
+      state.onboarding.dismissed = false;
+      saveState();
+      switchTab('map');
+      renderAll();
+      guideScrollTo('onboardingGuideCard', null);
+    }
+
     function renderAll() {
+      syncOnboardingCompletion();
+      document.body.classList.toggle('starter-mode', isStarterMode());
       if (!state.phase2Unlocked) checkGateUnlock(false);
       const g = state.goal;
       const plan = computeDynamicPlan();
@@ -1833,6 +2055,8 @@
       renderFoodView();
       renderMapFoodCard();
       renderMoveView();
+      renderOnboardingGuide();
+      renderStarterBanner();
     }
 
     function renderMap(plan, currentW) {
@@ -2634,11 +2858,24 @@
     const TAB_NAMES = ['map', 'phase1', 'food', 'phase2', 'walk'];
     function switchTab(name) {
       if (!TAB_NAMES.includes(name)) name = 'map';
+      let bypassedStarter = false;
+      if (isStarterMode() && (name === 'phase1' || name === 'phase2')) {
+        state.onboarding.active = false;
+        state.onboarding.dismissed = true;
+        saveState();
+        bypassedStarter = true;
+      }
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
       if (name === 'food') renderFoodView();
       if (name === 'map') renderMapFoodCard();
       if (name === 'walk') renderMoveView();
+      if (bypassedStarter) {
+        document.body.classList.remove('starter-mode');
+        renderOnboardingGuide();
+        toast('Guide hidden — you can reopen it from Map → How to use.');
+      }
+      renderStarterBanner();
     }
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -2682,6 +2919,15 @@
       });
     }
     function openGoalModal() {
+      const fresh = !state.initialized;
+      const title = document.getElementById('goalModalTitle');
+      const intro = document.getElementById('goalIntro');
+      const submit = document.getElementById('goalSubmitBtn');
+      if (title) title.textContent = fresh ? '👋 Welcome — set your goal' : '⚙️ My Goal';
+      if (intro) intro.textContent = fresh
+        ? 'Step 1 of 4 — your goal. This takes about a minute, and you can change it later. After saving, the app will guide you through one small step at a time.'
+        : 'Update your goal and daily rhythm. Changes apply immediately.';
+      if (submit) submit.textContent = fresh ? 'Save & Continue' : 'Save changes';
       goalFormUnit = state.goal.unit;
       document.getElementById('gName').value = state.goal.name;
       document.getElementById('gUnit').value = state.goal.unit;
@@ -2696,6 +2942,7 @@
     }
     function saveGoalForm(e) {
       e.preventDefault();
+      const wasInitialized = state.initialized;
       const err = document.getElementById('goalError');
       const newUnit = document.getElementById('gUnit').value;
       if (newUnit !== 'kg' && newUnit !== 'lbs') return;
@@ -2744,7 +2991,17 @@
       saveState();
       closeModal('goalModal');
       renderAll();
-      toast('Quest plan updated!');
+      if (!wasInitialized) {
+        switchTab('map');
+        if (isStarterMode()) {
+          guideScrollTo('onboardingGuideCard', null);
+          toast('Goal set. Let’s take your first small step.');
+        } else {
+          toast('Goal set.');
+        }
+      } else {
+        toast('Quest plan updated!');
+      }
     }
     function renderWorkoutRoutine(w) {
       const badges = [];
@@ -4330,7 +4587,8 @@
         dailyWeights: s.dailyWeights,
         foodLogs: s.foodLogs,
         customFoods: s.customFoods,
-        reminderSettings: s.reminderSettings
+        reminderSettings: s.reminderSettings,
+        onboarding: s.onboarding
       };
     }
     function buildCloudSnapshot() {
