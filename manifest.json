@@ -1,7 +1,7 @@
 {
   "name": "Metabolic Quest — Daily Weight-Loss Companion",
   "short_name": "Metabolic Quest",
-  "description": "Free, local-first weight-loss PWA with a daily food diary, weekly momentum, focus paths, everyday recipes and home workouts.",
+  "description": "Free, local-first weight-loss PWA with a daily food diary, optional ahead-of-time meal plans, weekly momentum, focus paths, everyday recipes and home workouts.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -33,6 +33,18 @@
       "name": "Daily Diary",
       "short_name": "Diary",
       "url": "./index.html?tab=diary",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Meal Plan",
+      "short_name": "Plan",
+      "url": "./index.html?tab=plan",
       "icons": [
         {
           "src": "./icon-192.png",

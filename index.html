@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Metabolic Quest" />
-  <title>Metabolic Quest — Daily Diary, Weekly Momentum &amp; Focus Paths</title>
+  <title>Metabolic Quest — Meal Plans, Diary &amp; Weekly Momentum</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
@@ -176,6 +176,36 @@
     }
     .h-chip.done { background: rgba(34, 197, 94, 0.18); border-color: var(--emerald); color: #86efac; }
 
+    /* Meal plan */
+    .plan-day { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+    .plan-day > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 13px 15px; cursor: pointer; list-style: none; }
+    .plan-day > summary::-webkit-details-marker { display: none; }
+    .plan-day > summary::after { content: '▾'; color: var(--muted); font-size: 0.8rem; margin-left: 4px; transition: transform 0.15s ease; }
+    .plan-day[open] > summary::after { transform: rotate(180deg); }
+    .plan-day-date { font-size: 0.9rem; font-weight: 800; }
+    .plan-day-total { margin-left: auto; color: #4ade80; font-size: 0.76rem; font-weight: 700; }
+    .plan-day-body { border-top: 1px solid var(--border); padding: 0 15px 4px; }
+    .plan-meal { padding: 12px 0; border-top: 1px solid var(--border); }
+    .plan-day-body .plan-meal:first-child { border-top: 0; }
+    .plan-meal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .plan-meal-slot { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.5px; color: #86efac; text-transform: uppercase; }
+    .plan-meal-name { font-size: 0.9rem; font-weight: 800; margin: 3px 0; line-height: 1.35; }
+    .plan-meal-meta { color: var(--muted); font-size: 0.76rem; line-height: 1.4; }
+    .plan-serving { color: var(--muted); font-size: 0.74rem; font-weight: 700; margin-left: 4px; }
+    .plan-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .plan-compare { color: var(--muted); font-size: 0.74rem; margin-top: 5px; line-height: 1.4; }
+    .plan-pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 800; }
+    .plan-pill.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .plan-pill.optional { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
+    .plan-suggestion { border: 1px solid rgba(74, 222, 128, 0.25); border-radius: 14px; background: rgba(34, 197, 94, 0.07); padding: 10px 12px; margin: 0 0 8px; }
+    .plan-suggestion-kicker { font-size: 0.67rem; font-weight: 800; letter-spacing: 0.5px; color: #4ade80; text-transform: uppercase; }
+    .plan-suggestion-title { font-size: 0.86rem; font-weight: 800; margin: 3px 0 2px; line-height: 1.35; }
+    .plan-suggestion-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .plan-suggestion-actions .btn { font-size: 0.72rem; padding: 5px 8px; }
+    .plan-was { color: var(--muted); font-size: 0.74rem; line-height: 1.4; padding: 0 4px 8px; }
+    .plan-empty { text-align: center; }
+    .plan-empty .muted { margin-top: 5px; }
+
     /* Momentum Gauge */
     .score-wrap { text-align: center; padding: 8px 0; }
     .score-num { font-size: 2.6rem; font-weight: 900; line-height: 1; }
@@ -221,7 +251,7 @@
       position: fixed; bottom: 0; left: 0; right: 0;
       background: rgba(21, 28, 26, 0.95); backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr);
+      display: grid; grid-template-columns: repeat(5, 1fr);
       padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
       z-index: 900;
     }
@@ -342,6 +372,7 @@
       <div class="card" id="guidanceCard" style="border-left:4px solid var(--emerald);">
         <div style="font-size:0.72rem; font-weight:800; color:#4ade80; letter-spacing:0.6px;">PERSONALIZED GUIDANCE</div>
         <div id="guidanceText" style="font-size:0.88rem; margin-top:4px;"></div>
+        <div id="guidancePlanLink" style="margin-top:8px;"></div>
       </div>
 
       <!-- Meal Slots -->
@@ -378,7 +409,20 @@
       </div>
     </section>
 
-    <!-- TAB 2: PROGRESS & MOMENTUM -->
+    <!-- TAB 2: PLAN AHEAD -->
+    <section id="tab-plan" class="tab-panel">
+      <div class="card">
+        <h2>🗓️ Plan ahead</h2>
+        <p class="muted">Optional suggestions for the next seven days. Tap <strong>Ate this</strong> to turn a planned meal into a Diary entry, or log what you actually ate. The rest of that day’s suggestions recalibrate around your real totals. Portions and totals are approximate.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0;">
+          <button class="btn btn-primary btn-sm" onclick="generateWeekPlan()">✨ Rebuild 7-day suggestions</button>
+        </div>
+        <p class="muted" id="planSummary" style="margin:8px 0 0; font-size:0.78rem;"></p>
+      </div>
+      <div id="planDays"></div>
+    </section>
+
+    <!-- TAB 3: PROGRESS & MOMENTUM -->
     <section id="tab-progress" class="tab-panel">
       <div class="card">
         <div style="text-align:center; font-size:0.75rem; font-weight:800; letter-spacing:1px; color:var(--muted);">YOUR WEEKLY MOMENTUM</div>
@@ -464,6 +508,7 @@
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
     <button class="nav-item active" data-tab="diary" onclick="switchTab('diary')"><span>📓</span>Diary</button>
+    <button class="nav-item" data-tab="plan" onclick="switchTab('plan')"><span>🗓️</span>Plan</button>
     <button class="nav-item" data-tab="progress" onclick="switchTab('progress')"><span>📈</span>Progress</button>
     <button class="nav-item" data-tab="programs" onclick="switchTab('programs')"><span>🧭</span>Paths</button>
     <button class="nav-item" data-tab="recipes" onclick="switchTab('recipes')"><span>🍲</span>Recipes</button>
@@ -527,6 +572,7 @@
       </div>
       <form onsubmit="saveMealEntry(event)">
         <input type="hidden" id="mSlotInput" />
+        <input type="hidden" id="mDateInput" />
         <label class="field" style="margin-bottom:10px;">Quick-Pick an Everyday Meal
           <select id="mQuickSelect" onchange="fillQuickFood()">
             <option value="">-- Choose a saved meal or type below --</option>
@@ -640,20 +686,29 @@
     ];
 
     const RECIPES = [
-      { slot: 'Breakfast', name: '4 Boiled Eggs + Sautéed Nakati + ½ Avocado', cal: 450, carb: 10, pro: 28, fat: 32, whole: true },
-      { slot: 'Breakfast', name: '3 Eggs + Pan-Seared Cabbage & Tomatoes', cal: 310, carb: 11, pro: 21, fat: 19, whole: true },
-      { slot: 'Breakfast', name: 'Stewed Mukene (Silverfish) & Dodo Greens', cal: 330, carb: 8, pro: 32, fat: 18, whole: true },
-      { slot: 'Lunch', name: 'Boiled Beans (1.5c) + 2 Eggs + Cabbage + Small Sweet Potato', cal: 595, carb: 72, pro: 34, fat: 16, whole: true },
-      { slot: 'Lunch', name: 'Stewed Tilapia + Sukuma Wiki + ½ Avocado + Small Matooke', cal: 585, carb: 46, pro: 41, fat: 24, whole: true },
-      { slot: 'Lunch', name: '2 Skinless Chicken Thighs + Dodo Greens + Small Rice', cal: 560, carb: 36, pro: 45, fat: 24, whole: true },
-      { slot: 'Lunch', name: 'Beef Liver / Offals Stew + Cabbage + Small Sweet Potato', cal: 480, carb: 35, pro: 37, fat: 19, whole: true },
-      { slot: 'Dinner', name: 'Light Mukene & Leafy Greens Broth (No Starch)', cal: 310, carb: 8, pro: 32, fat: 15, whole: true },
-      { slot: 'Dinner', name: 'Lean Beef Strips Stir-Fried with Cabbage & Peppers', cal: 390, carb: 12, pro: 38, fat: 20, whole: true },
-      { slot: 'Dinner', name: '3-Egg Vegetable Omelet + Cucumber Salad', cal: 340, carb: 10, pro: 22, fat: 22, whole: true },
-      { slot: 'Snack', name: '2 Boiled Eggs + Pinch of Salt', cal: 155, carb: 1, pro: 13, fat: 11, whole: true },
-      { slot: 'Snack', name: 'Half Avocado with Lemon', cal: 130, carb: 7, pro: 2, fat: 12, whole: true },
-      { slot: 'Snack', name: 'Soda / Sweetened Juice (Avoid ⚠️)', cal: 160, carb: 40, pro: 0, fat: 0, whole: false, sugar: true }
+      { recipeId: 'b-eggs-nakati-avocado', slot: 'Breakfast', name: '4 Boiled Eggs + Sautéed Nakati + ½ Avocado', cal: 450, carb: 10, pro: 28, fat: 32, whole: true },
+      { recipeId: 'b-eggs-cabbage-tomato', slot: 'Breakfast', name: '3 Eggs + Pan-Seared Cabbage & Tomatoes', cal: 310, carb: 11, pro: 21, fat: 19, whole: true },
+      { recipeId: 'b-mukene-dodo', slot: 'Breakfast', name: 'Stewed Mukene (Silverfish) & Dodo Greens', cal: 330, carb: 8, pro: 32, fat: 18, whole: true },
+      { recipeId: 'l-beans-eggs-cabbage-sweetpotato', slot: 'Lunch', name: 'Boiled Beans (1.5c) + 2 Eggs + Cabbage + Small Sweet Potato', cal: 595, carb: 72, pro: 34, fat: 16, whole: true },
+      { recipeId: 'l-tilapia-sukuma-avocado-matooke', slot: 'Lunch', name: 'Stewed Tilapia + Sukuma Wiki + ½ Avocado + Small Matooke', cal: 585, carb: 46, pro: 41, fat: 24, whole: true },
+      { recipeId: 'l-chicken-dodo-rice', slot: 'Lunch', name: '2 Skinless Chicken Thighs + Dodo Greens + Small Rice', cal: 560, carb: 36, pro: 45, fat: 24, whole: true },
+      { recipeId: 'l-liver-cabbage-sweetpotato', slot: 'Lunch', name: 'Beef Liver / Offals Stew + Cabbage + Small Sweet Potato', cal: 480, carb: 35, pro: 37, fat: 19, whole: true },
+      { recipeId: 'd-mukene-greens-broth', slot: 'Dinner', name: 'Light Mukene & Leafy Greens Broth (No Starch)', cal: 310, carb: 8, pro: 32, fat: 15, whole: true },
+      { recipeId: 'd-beef-cabbage-peppers', slot: 'Dinner', name: 'Lean Beef Strips Stir-Fried with Cabbage & Peppers', cal: 390, carb: 12, pro: 38, fat: 20, whole: true },
+      { recipeId: 'd-egg-omelet-cucumber', slot: 'Dinner', name: '3-Egg Vegetable Omelet + Cucumber Salad', cal: 340, carb: 10, pro: 22, fat: 22, whole: true },
+      { recipeId: 's-boiled-eggs', slot: 'Snack', name: '2 Boiled Eggs + Pinch of Salt', cal: 155, carb: 1, pro: 13, fat: 11, whole: true },
+      { recipeId: 's-avocado-lemon', slot: 'Snack', name: 'Half Avocado with Lemon', cal: 130, carb: 7, pro: 2, fat: 12, whole: true },
+      { recipeId: 's-soda-juice', slot: 'Snack', name: 'Soda / Sweetened Juice (Avoid ⚠️)', cal: 160, carb: 40, pro: 0, fat: 0, whole: false, sugar: true }
     ];
+
+    const MEAL_SLOTS = [
+      { key: 'Breakfast', icon: '🍳', share: 0.25, minShare: 0.20, maxShare: 0.28 },
+      { key: 'Lunch', icon: '🥗', share: 0.35, minShare: 0.35, maxShare: 0.45 },
+      { key: 'Dinner', icon: '🌙', share: 0.30, minShare: 0.22, maxShare: 0.30 },
+      { key: 'Snack', icon: '🥑', share: 0.10, minShare: 0.00, maxShare: 0.10 }
+    ];
+    const MEAL_PLAN_DAYS = 7;
+    const PLAN_SCALE_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5];
 
     const HOME_WORKOUTS = [
       { title: 'Home Full Body A (35 min · ~220 kcal)', kcal: 220, desc: 'Chair/Goblet Squats, Floor Press or Incline Push-Ups, One-Arm Dumbbell/Jerrycan Rows, Glute Bridges, Seated Press.' },
@@ -690,7 +745,8 @@
         },
         activeProgramId: 'reset14',
         diaryDate: todayISO(),
-        meals: {},      // { "YYYY-MM-DD": [{ id, slot, name, cal, carb, pro, fat, whole, sugar }] }
+        meals: {},      // actual food logs: { "YYYY-MM-DD": [{ id, slot, name, cal, carb, pro, fat, whole, sugar }] }
+        mealPlan: {},   // optional suggestions: { "YYYY-MM-DD": { Breakfast: { recipeId, servings }, ... } }
         burned: {},     // { "YYYY-MM-DD": 120 }
         water: {},      // { "YYYY-MM-DD": 4 }
         habits: {},     // { "YYYY-MM-DD": { sunlight: true, ... } }
@@ -778,7 +834,10 @@
               pro: Math.round((finiteNum(it.pro, 0, 2000) ?? 0) * 10) / 10,
               fat: Math.round((finiteNum(it.fat, 0, 2000) ?? 0) * 10) / 10,
               whole: it.whole === true,
-              sugar: it.sugar === true
+              sugar: it.sugar === true,
+              servings: Math.round((finiteNum(it.servings, 0.25, 5) ?? 1) * 4) / 4,
+              fromPlan: it.fromPlan === true,
+              recipeId: RECIPES.some(r => r.recipeId === it.recipeId) ? it.recipeId : ''
             });
           });
           if (clean.length) meals[date] = clean;
@@ -812,6 +871,28 @@
           if (Object.keys(clean).length) habits[date] = clean;
         });
       }
+      const mealPlan = {};
+      if (raw.mealPlan && typeof raw.mealPlan === 'object' && !Array.isArray(raw.mealPlan)) {
+        const earliestPlanDate = shiftISO(today, -7);
+        const latestPlanDate = shiftISO(today, 30);
+        Object.keys(raw.mealPlan).sort().forEach(date => {
+          if (!isValidISODate(date) || date < earliestPlanDate || date > latestPlanDate) return;
+          const source = raw.mealPlan[date];
+          if (!source || typeof source !== 'object' || Array.isArray(source)) return;
+          const clean = {};
+          MEAL_SLOTS.forEach(slot => {
+            const entry = source[slot.key];
+            if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return;
+            const recipe = RECIPES.find(r => r.recipeId === entry.recipeId && r.slot === slot.key && !r.sugar);
+            if (!recipe) return;
+            const servings = finiteNum(entry.servings, 0.25, 5);
+            if (servings === null) return;
+            clean[slot.key] = { recipeId: recipe.recipeId, servings: Math.round(servings * 4) / 4 };
+          });
+          if (Object.keys(clean).length) mealPlan[date] = clean;
+        });
+      }
+
       const pathAliases = { loss21: 'steady21', fast168: 'daylight', highpro: 'protein-anchor', keto: 'low-carb', vitality: 'balance' };
       const activeId = pathAliases[raw.activeProgramId] || raw.activeProgramId;
       const out = {
@@ -819,7 +900,7 @@
         profile,
         activeProgramId: PROGRAMS.some(x => x.id === activeId) ? activeId : 'reset14',
         diaryDate: isValidISODate(raw.diaryDate) && raw.diaryDate <= today ? raw.diaryDate : today,
-        meals, burned, water, habits, weights,
+        meals, mealPlan, burned, water, habits, weights,
         bestStreak: Math.max(0, Math.round(finiteNum(raw.bestStreak, 0, 100000) ?? 0))
       };
       return out;
@@ -1007,6 +1088,183 @@
       }, { cal: 0, carb: 0, pro: 0, fat: 0, hasSugar: false });
     }
 
+    /* Meal plan: optional ahead-of-time suggestions, calibrated from actual intake */
+    function planWindowDates() {
+      const start = todayISO();
+      return Array.from({ length: MEAL_PLAN_DAYS }, (_, i) => shiftISO(start, i));
+    }
+    function planRecipeById(recipeId) { return RECIPES.find(r => r.recipeId === recipeId); }
+    function scaleRecipeForPlan(recipe, servings) {
+      const s = Math.round(Number(servings) * 4) / 4;
+      return {
+        recipeId: recipe.recipeId, slot: recipe.slot, name: recipe.name, servings: s,
+        cal: Math.round(recipe.cal * s),
+        carb: Math.round(recipe.carb * s * 10) / 10,
+        pro: Math.round(recipe.pro * s * 10) / 10,
+        fat: Math.round(recipe.fat * s * 10) / 10,
+        whole: recipe.whole === true, sugar: recipe.sugar === true
+      };
+    }
+    function getPlanMeal(date, slotKey) {
+      const entry = state.mealPlan && state.mealPlan[date] && state.mealPlan[date][slotKey];
+      if (!entry) return null;
+      const recipe = planRecipeById(entry.recipeId);
+      if (!recipe) return null;
+      return scaleRecipeForPlan(recipe, entry.servings);
+    }
+    function hasActualForSlot(date, slotKey) {
+      return (state.meals[date] || []).some(it => it.slot === slotKey);
+    }
+    function getDayPlanBudget(date) {
+      const t = computeTargets();
+      const actual = getDaySummary(date);
+      const burned = Number(state.burned[date] || 0);
+      return {
+        targetCal: t.kcalGoal + burned,
+        kcal: Math.max(0, t.kcalGoal + burned - actual.cal),
+        carb: Math.max(0, t.carbsG - actual.carb),
+        pro: Math.max(0, t.proG - actual.pro),
+        fat: Math.max(0, t.fatG - actual.fat)
+      };
+    }
+    function getRecentPlanRecipeIds(date, slotKey) {
+      const recent = new Set();
+      for (let d = 1; d <= 2; d++) {
+        const past = shiftISO(date, -d);
+        const planned = state.mealPlan && state.mealPlan[past] && state.mealPlan[past][slotKey];
+        if (planned && planned.recipeId) recent.add(planned.recipeId);
+        (state.meals[past] || []).forEach(it => { if (it.slot === slotKey && it.recipeId) recent.add(it.recipeId); });
+      }
+      return recent;
+    }
+    function choosePlanMeal(date, slot, budget, unloggedSlots, excludeRecipeId) {
+      const totalShare = unloggedSlots.reduce((sum, s) => sum + s.share, 0) || 1;
+      const share = slot.share / totalShare;
+      const target = {
+        cal: budget.kcal * share,
+        carb: budget.carb * share,
+        pro: budget.pro * share,
+        fat: budget.fat * share
+      };
+      const recent = getRecentPlanRecipeIds(date, slot.key);
+      const usedRecently = new Set();
+      for (let d = 1; d <= 2; d++) {
+        const priorDate = shiftISO(date, -d);
+        const priorPlan = state.mealPlan && state.mealPlan[priorDate] && state.mealPlan[priorDate][slot.key];
+        if (priorPlan && priorPlan.recipeId) usedRecently.add(priorPlan.recipeId);
+        (state.meals[priorDate] || []).forEach(it => { if (it.slot === slot.key && it.recipeId) usedRecently.add(it.recipeId); });
+      }
+      const allCandidates = RECIPES.filter(r => r.slot === slot.key && !r.sugar && r.recipeId !== excludeRecipeId);
+      const freshCandidates = allCandidates.filter(r => !usedRecently.has(r.recipeId));
+      const candidates = freshCandidates.length ? freshCandidates : allCandidates;
+      let best = null;
+      candidates.forEach(recipe => {
+        PLAN_SCALE_STEPS.forEach(servings => {
+          const scaled = scaleRecipeForPlan(recipe, servings);
+          const calRatio = Math.abs(scaled.cal - target.cal) / Math.max(120, target.cal);
+          const proRatio = Math.abs(scaled.pro - target.pro) / Math.max(8, target.pro);
+          const carbRatio = Math.abs(scaled.carb - target.carb) / Math.max(10, target.carb);
+          const fatRatio = Math.abs(scaled.fat - target.fat) / Math.max(5, target.fat);
+          let score = calRatio * 2.45 + proRatio * 1.25 + carbRatio * 0.95 + fatRatio * 0.8;
+          if (scaled.cal > target.cal * 1.35) score += (scaled.cal / Math.max(1, target.cal) - 1.35) * 0.7;
+          if (scaled.cal < target.cal * 0.55) score += 0.18;
+          if (recent.has(recipe.recipeId)) score += 0.18;
+          score += Math.abs(servings - 1) * 0.015;
+          if (!best || score < best.score) best = { recipeId: recipe.recipeId, servings, score };
+        });
+      });
+      return best;
+    }
+    function calibrateMealPlanForDate(date) {
+      if (!isValidISODate(date)) return;
+      if (!state.mealPlan) state.mealPlan = {};
+      const plan = state.mealPlan[date] || {};
+      const unlogged = MEAL_SLOTS.filter(slot => !hasActualForSlot(date, slot.key));
+      const budget = getDayPlanBudget(date);
+      if (budget.kcal < 100) {
+        unlogged.forEach(slot => { delete plan[slot.key]; });
+        state.mealPlan[date] = plan;
+        return;
+      }
+      if (!unlogged.length) { state.mealPlan[date] = plan; return; }
+      unlogged.forEach(slot => {
+        const best = choosePlanMeal(date, slot, budget, unlogged);
+        if (best) plan[slot.key] = { recipeId: best.recipeId, servings: best.servings };
+        else delete plan[slot.key];
+      });
+      state.mealPlan[date] = plan;
+    }
+    function ensureMealPlanWindow() {
+      if (!state.mealPlan) state.mealPlan = {};
+      let changed = false;
+      planWindowDates().forEach(date => {
+        if (state.mealPlan[date] && Object.keys(state.mealPlan[date]).length) return;
+        if (!MEAL_SLOTS.some(slot => !hasActualForSlot(date, slot.key))) return;
+        state.mealPlan[date] = {};
+        calibrateMealPlanForDate(date);
+        changed = true;
+      });
+      if (changed) saveState();
+      return changed;
+    }
+    function refreshMealPlanWindow() {
+      if (!state.mealPlan) return false;
+      let changed = false;
+      planWindowDates().forEach(date => {
+        if (!state.mealPlan[date]) return;
+        const before = JSON.stringify(state.mealPlan[date]);
+        calibrateMealPlanForDate(date);
+        if (JSON.stringify(state.mealPlan[date]) !== before) changed = true;
+      });
+      if (changed) saveState();
+      return changed;
+    }
+    function regenerateMealPlanAfterIntake(date) {
+      if (state.mealPlan && state.mealPlan[date]) { calibrateMealPlanForDate(date); saveState(); }
+    }
+    function generateWeekPlan() {
+      if (!state.mealPlan) state.mealPlan = {};
+      const dates = planWindowDates();
+      dates.forEach(date => { state.mealPlan[date] = {}; });
+      dates.forEach(date => calibrateMealPlanForDate(date));
+      saveState(); renderAll();
+      toast('7-day suggestions rebuilt from your targets.');
+    }
+    function swapPlannedMeal(date, slotKey) {
+      const oldEntry = state.mealPlan && state.mealPlan[date] && state.mealPlan[date][slotKey];
+      const slot = MEAL_SLOTS.find(s => s.key === slotKey);
+      if (!oldEntry || !slot) return;
+      if (hasActualForSlot(date, slotKey)) { toast('That meal is already logged — edit it in Diary instead.'); return; }
+      const unlogged = MEAL_SLOTS.filter(s => !hasActualForSlot(date, s.key));
+      const budget = getDayPlanBudget(date);
+      const next = choosePlanMeal(date, slot, budget, unlogged, oldEntry.recipeId);
+      if (!next) { toast('No other suggestion fits this meal right now.'); return; }
+      if (!state.mealPlan[date]) state.mealPlan[date] = {};
+      state.mealPlan[date][slotKey] = { recipeId: next.recipeId, servings: next.servings };
+      saveState(); renderAll();
+      toast('Swapped this suggestion. Your overall plan reflects it.');
+    }
+    function logPlannedMeal(date, slotKey) {
+      if (!isValidISODate(date) || date > todayISO()) { toast('You can log this on the day itself.'); return; }
+      const item = getPlanMeal(date, slotKey);
+      if (!item) return;
+      if (hasActualForSlot(date, slotKey)) { toast('That meal already has a log. Edit it in Diary.'); return; }
+      if (!state.meals[date]) state.meals[date] = [];
+      state.meals[date].push({
+        id: newId('meal'), slot: slotKey, name: item.name, cal: item.cal,
+        carb: item.carb, pro: item.pro, fat: item.fat, whole: item.whole, sugar: item.sugar,
+        servings: item.servings, fromPlan: true, recipeId: item.recipeId
+      });
+      calibrateMealPlanForDate(date);
+      saveState(); renderAll();
+      toast(`Added your planned ${slotKey.toLowerCase()} to Diary.`);
+    }
+    function openPlanInDiary(date) {
+      if (!isValidISODate(date) || date > todayISO()) return;
+      state.diaryDate = date; saveState(); switchTab('diary'); renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function computeMomentum() {
       // Last 7 days, scaled to a 100-point weekly momentum reading.
       const targets = computeTargets();
@@ -1054,6 +1312,7 @@
       document.getElementById('topPlanBadge').textContent = t.prog.title;
 
       renderDiary(t);
+      renderMealPlanTab();
       renderProgress(t);
       renderPrograms();
       renderRecipesAndWorkouts();
@@ -1105,27 +1364,45 @@
         gText.textContent = `Good momentum, ${state.profile.name}! ${rem} kcal remain for this day. Pair a protein with vegetables at your next meal.`;
       }
 
-      // Meal Slots (Breakfast, Lunch, Dinner, Snack)
-      const slots = [
-        { key: 'Breakfast', icon: '🍳', min: Math.round(t.kcalGoal * 0.2), max: Math.round(t.kcalGoal * 0.28) },
-        { key: 'Lunch', icon: '🥗', min: Math.round(t.kcalGoal * 0.35), max: Math.round(t.kcalGoal * 0.45) },
-        { key: 'Dinner', icon: '🌙', min: Math.round(t.kcalGoal * 0.22), max: Math.round(t.kcalGoal * 0.30) },
-        { key: 'Snack', icon: '🥑', min: 0, max: Math.round(t.kcalGoal * 0.10) }
-      ];
+      // Meal Slots with optional pre-planned suggestions.
+      const slots = MEAL_SLOTS.map(s => ({
+        ...s,
+        min: Math.round(t.kcalGoal * s.minShare),
+        max: Math.round(t.kcalGoal * s.maxShare)
+      }));
       const dayMeals = state.meals[dt] || [];
       const container = document.getElementById('mealSlotsContainer');
       container.innerHTML = slots.map(s => {
         const items = dayMeals.filter(x => x.slot === s.key);
         const slotCal = items.reduce((a, b) => a + (Number(b.cal) || 0), 0);
+        const planMeal = getPlanMeal(dt, s.key);
+        const followed = items.some(it => it.fromPlan === true);
         const itemsHtml = items.length ? `<div class="logged-list">${items.map(it => {
           const rating = it.sugar
             ? '<span class="rating-pill rate-warn">⚠️ Sugary drink</span>'
             : (Number(it.pro) >= 20 ? '<span class="rating-pill rate-good">+ High Protein</span>' : (it.whole === true ? '<span class="rating-pill rate-good">+ Whole Food</span>' : ''));
+          const follow = it.fromPlan === true ? '<span class="rating-pill rate-good">✓ From plan</span>' : '';
+          const servingNote = it.fromPlan === true && it.servings ? `${it.servings}× · ` : '';
           return `<div class="logged-row">
-            <div><strong>${escapeHTML(it.name)}</strong>${rating}<div class="muted" style="font-size:0.74rem;">${it.cal} kcal · C:${it.carb}g P:${it.pro}g F:${it.fat}g</div></div>
+            <div><strong>${escapeHTML(it.name)}</strong>${follow}${rating}<div class="muted" style="font-size:0.74rem;">${servingNote}${it.cal} kcal · C:${it.carb}g P:${it.pro}g F:${it.fat}g</div></div>
             <button class="btn btn-danger btn-sm" onclick="deleteMeal('${dt}','${escapeHTML(it.id)}')" aria-label="Remove ${escapeHTML(it.name)}">✕</button>
           </div>`;
         }).join('')}</div>` : '';
+        const planWas = items.length && planMeal
+          ? `<div class="plan-was">${followed ? '✓ Followed suggestion: ' : 'You chose your own meal. Suggestion was: '}${escapeHTML(planMeal.name)} · ${planMeal.cal} kcal${followed ? ' · ' + planMeal.servings + '×' : ''}</div>`
+          : '';
+        const planHtml = !items.length && planMeal ? `
+          <div class="plan-suggestion">
+            <div class="plan-suggestion-kicker">Suggested for ${escapeHTML(s.key.toLowerCase())} · optional</div>
+            <div class="plan-suggestion-title">${escapeHTML(planMeal.name)} <span class="plan-serving">${planMeal.servings}×</span></div>
+            <div class="muted" style="font-size:0.76rem;">${planMeal.cal} kcal · P:${planMeal.pro}g C:${planMeal.carb}g F:${planMeal.fat}g</div>
+            <div class="plan-suggestion-actions">
+              <button class="btn btn-primary btn-sm" onclick="logPlannedMeal('${dt}','${s.key}')">✅ Ate this</button>
+              <button class="btn btn-outline btn-sm" onclick="openMealModal('${s.key}','${dt}')">I ate something else</button>
+              <button class="btn btn-outline btn-sm" onclick="swapPlannedMeal('${dt}','${s.key}')">🔄 Swap</button>
+            </div>
+          </div>` : '';
+        const addButton = planHtml ? '' : `<button class="add-circle" onclick="openMealModal('${s.key}','${dt}')" aria-label="Log actual ${escapeHTML(s.key)}">+</button>`;
         return `
           <div class="meal-slot">
             <div class="meal-slot-left">
@@ -1135,11 +1412,18 @@
                 <div class="meal-slot-sub">Recommended: ${s.min}–${s.max} kcal</div>
               </div>
             </div>
-            <button class="add-circle" onclick="openMealModal('${s.key}')">+</button>
+            ${addButton}
           </div>
+          ${planHtml}
           ${itemsHtml}
+          ${planWas}
         `;
       }).join('');
+      const planLink = document.getElementById('guidancePlanLink');
+      if (planLink) {
+        const hasPlan = !!(state.mealPlan && state.mealPlan[dt] && Object.keys(state.mealPlan[dt]).length);
+        planLink.innerHTML = `<button class="btn btn-outline btn-sm" onclick="switchTab('plan')">${hasPlan ? '🗓️ Meal plan ready · Open plan' : '🗓️ Plan ahead'}</button>${hasPlan ? '' : ' <span class="muted" style="font-size:0.74rem;">Suggest meals for the week — you decide whether to follow them.</span>'}`;
+      }
 
       document.getElementById('activitySummary').textContent = `${burned} kcal burned today`;
       document.getElementById('waterCountLbl').textContent = `${Number(state.water[dt] || 0)} / 8 glasses`;
@@ -1150,6 +1434,84 @@
       document.getElementById('dailyHabitChips').innerHTML = DAILY_HABITS.map(h => `
         <button class="h-chip ${hMap[h.id] ? 'done' : ''}" onclick="toggleHabit('${h.id}')">${h.label}</button>
       `).join('');
+    }
+
+    function planDateDisplay(date) {
+      const base = new Date(date + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+      if (date === todayISO()) return `Today · ${base}`;
+      if (date === shiftISO(todayISO(), 1)) return `Tomorrow · ${base}`;
+      return base;
+    }
+    function renderMealPlanTab() {
+      const holder = document.getElementById('planDays');
+      if (!holder) return;
+      const dates = planWindowDates();
+      const today = todayISO();
+      const t = computeTargets();
+      const anyPlan = dates.some(date => state.mealPlan && state.mealPlan[date] && Object.keys(state.mealPlan[date]).length);
+      const summary = document.getElementById('planSummary');
+      if (summary) {
+        summary.textContent = anyPlan
+          ? 'Suggestions cover the next 7 days and recalculate after every actual meal. Planned food is never counted until you tap “Ate this”.'
+          : 'No suggestions yet. Build a 7-day plan and keep, swap or replace any meal.';
+      }
+      if (!anyPlan) {
+        holder.innerHTML = `<div class="card plan-empty"><strong>No meal suggestions yet.</strong><div class="muted">Tap “Rebuild 7-day suggestions” above to fill breakfast, lunch, dinner and a snack for each day. Nothing is logged automatically.</div></div>`;
+        return;
+      }
+      holder.innerHTML = dates.map(date => {
+        const isToday = date === today;
+        const isFuture = date > today;
+        const dayMeals = state.meals[date] || [];
+        const actual = getDaySummary(date);
+        const burned = Number(state.burned[date] || 0);
+        const targetCal = t.kcalGoal + burned;
+        let planCal = 0;
+        const rows = MEAL_SLOTS.map(slot => {
+          const actualItems = dayMeals.filter(it => it.slot === slot.key);
+          const planMeal = getPlanMeal(date, slot.key);
+          const actualCal = actualItems.reduce((sum, it) => sum + (Number(it.cal) || 0), 0);
+          if (actualItems.length) {
+            const followed = actualItems.some(it => it.fromPlan === true);
+            const names = actualItems.map(it => `<strong>${escapeHTML(it.name)}</strong>`).join('<br>');
+            const compare = planMeal && !followed
+              ? `<div class="plan-compare">Suggestion was: ${escapeHTML(planMeal.name)} · ${planMeal.cal} kcal</div>`
+              : (planMeal && followed ? `<div class="plan-compare">Followed suggestion · ${planMeal.servings}× · ${planMeal.cal} kcal</div>` : '');
+            return `<div class="plan-meal plan-logged">
+              <div class="plan-meal-head"><div class="plan-meal-slot">${slot.icon} ${slot.key}</div><span class="plan-pill ok">${followed ? '✓ Followed' : '✓ Logged'}</span></div>
+              <div class="plan-meal-name">${names}</div>
+              <div class="plan-meal-meta">${Math.round(actualCal)} kcal logged${actualItems.length > 1 ? ' across ' + actualItems.length + ' items' : ''}.</div>
+              ${compare}
+              <div class="plan-actions"><button class="btn btn-outline btn-sm" onclick="openPlanInDiary('${date}')">Open Diary to edit</button></div>
+            </div>`;
+          }
+          if (planMeal) {
+            planCal += planMeal.cal;
+            const actualButtons = isFuture ? '' : `<button class="btn btn-primary btn-sm" onclick="logPlannedMeal('${date}','${slot.key}')">✅ Ate this</button><button class="btn btn-outline btn-sm" onclick="openMealModal('${slot.key}','${date}')">I ate something else</button>`;
+            return `<div class="plan-meal">
+              <div class="plan-meal-head"><div class="plan-meal-slot">${slot.icon} ${slot.key}</div><span class="plan-pill optional">Suggested · optional</span></div>
+              <div class="plan-meal-name">${escapeHTML(planMeal.name)} <span class="plan-serving">${planMeal.servings}×</span></div>
+              <div class="plan-meal-meta">${planMeal.cal} kcal · P:${planMeal.pro}g C:${planMeal.carb}g F:${planMeal.fat}g</div>
+              <div class="plan-actions">${actualButtons}<button class="btn btn-outline btn-sm" onclick="swapPlannedMeal('${date}','${slot.key}')">🔄 Swap</button></div>
+              ${isFuture ? '<div class="plan-compare">Just a suggestion — choose it on the day or log what you eat.</div>' : ''}
+            </div>`;
+          }
+          return `<div class="plan-meal">
+            <div class="plan-meal-head"><div class="plan-meal-slot">${slot.icon} ${slot.key}</div><span class="plan-pill optional">No suggestion</span></div>
+            <div class="plan-meal-meta">${actual.cal >= targetCal ? 'No planned meal — you have reached today’s target. Log what you actually eat.' : 'No suggestion fits this meal from the remaining budget.'}</div>
+            ${isFuture ? '' : `<div class="plan-actions"><button class="btn btn-outline btn-sm" onclick="openMealModal('${slot.key}','${date}')">Log what I ate</button></div>`}
+          </div>`;
+        }).join('');
+        const plannedTotal = Math.round(actual.cal + planCal);
+        const totalLabel = planCal > 0 ? `≈${plannedTotal.toLocaleString()} / ${targetCal.toLocaleString()} kcal` : `${Math.round(actual.cal).toLocaleString()} / ${targetCal.toLocaleString()} kcal`;
+        return `<details class="plan-day" ${isToday ? 'open' : ''}>
+          <summary>
+            <span class="plan-day-date">${planDateDisplay(date)}</span>
+            <span class="plan-day-total">${totalLabel}</span>
+          </summary>
+          <div class="plan-day-body">${rows}</div>
+        </details>`;
+      }).join('');
     }
 
     function renderProgress(t) {
@@ -1268,14 +1630,17 @@
     function logBurned(kcal, label) {
       const dt = state.diaryDate;
       state.burned[dt] = Number(state.burned[dt] || 0) + kcal;
+      regenerateMealPlanAfterIntake(dt);
       saveState(); renderAll();
       toast(`Logged ${label} (+${kcal} kcal burned)`);
     }
     function logQuickActivity() { logBurned(210, 'Home Strength Workout'); }
 
-    function openMealModal(slot) {
+    function openMealModal(slot, date) {
+      const logDate = isValidISODate(date) && date <= todayISO() ? date : state.diaryDate;
       document.getElementById('mSlotInput').value = slot;
-      document.getElementById('mealModalTitle').textContent = `Log ${slot}`;
+      document.getElementById('mDateInput').value = logDate;
+      document.getElementById('mealModalTitle').textContent = `Log ${slot}${logDate === state.diaryDate ? '' : ` · ${logDate}`}`;
       const sel = document.getElementById('mQuickSelect');
       sel.innerHTML = '<option value="">-- Choose a saved meal or type below --</option>' +
         RECIPES.map((r, i) => `<option value="${i}">${escapeHTML(r.name)} (${r.cal} kcal · ${r.pro}g pro)</option>`).join('');
@@ -1301,7 +1666,8 @@
     }
     function saveMealEntry(e) {
       e.preventDefault();
-      const dt = state.diaryDate;
+      const dateVal = document.getElementById('mDateInput').value;
+      const dt = isValidISODate(dateVal) && dateVal <= todayISO() ? dateVal : state.diaryDate;
       const name = document.getElementById('mName').value.trim().slice(0, 120);
       const cal = Number(document.getElementById('mCal').value);
       const carb = Number(document.getElementById('mCarb').value);
@@ -1316,8 +1682,10 @@
       state.meals[dt].push({
         id: newId('meal'), slot, name, cal: Math.round(cal),
         carb: Math.round(carb * 10) / 10, pro: Math.round(pro * 10) / 10, fat: Math.round(fat * 10) / 10,
-        whole: !sugar && document.getElementById('mWhole').checked, sugar
+        whole: !sugar && document.getElementById('mWhole').checked, sugar,
+        servings: 1, fromPlan: false, recipeId: ''
       });
+      regenerateMealPlanAfterIntake(dt);
       saveState(); closeModal('mealModal'); renderAll();
       toast('Added to Diary!');
     }
@@ -1326,12 +1694,14 @@
       if (!r) return;
       const dt = state.diaryDate;
       if (!state.meals[dt]) state.meals[dt] = [];
-      state.meals[dt].push({ id: newId('meal'), ...r });
+      state.meals[dt].push({ id: newId('meal'), ...r, servings: 1, fromPlan: false });
+      regenerateMealPlanAfterIntake(dt);
       saveState(); renderAll();
       toast(`Logged "${r.name}"`);
     }
     function deleteMeal(dt, id) {
       state.meals[dt] = (state.meals[dt] || []).filter(x => x.id !== id);
+      if (state.mealPlan && state.mealPlan[dt]) calibrateMealPlanForDate(dt);
       saveState(); renderAll();
     }
 
@@ -1354,8 +1724,8 @@
     }
     function activateProgram(id) {
       state.activeProgramId = id;
-      saveState(); closeModal('progModal'); renderAll();
-      toast('Path selected — macro targets updated!');
+      saveState(); refreshMealPlanWindow(); closeModal('progModal'); renderAll();
+      toast('Path selected — macro targets and meal suggestions updated!');
     }
 
     function logWeightEntry(e) {
@@ -1368,7 +1738,7 @@
       if (!(weight >= 20 && weight <= 500)) { toast('Enter a weight between 20 and 500 kg.'); return; }
       if (waist !== '' && !(waist >= 20 && waist <= 300)) { toast('Enter a waist between 20 and 300 cm, or leave it blank.'); return; }
       upsertWeightEntry(date, weight, waist);
-      saveState(); renderAll();
+      saveState(); refreshMealPlanWindow(); renderAll();
       toast('Weight check-in saved.');
     }
 
@@ -1477,8 +1847,9 @@
         const existing = state.weights.find(w => w.date === todayISO());
         upsertWeightEntry(todayISO(), weight, existing ? existing.waist : '');
       }
-      saveState(); closeModal('onboardModal'); renderAll();
-      toast(editing ? 'Plan updated.' : 'Personalized plan ready!');
+      saveState(); refreshMealPlanWindow(); ensureMealPlanWindow();
+      closeModal('onboardModal'); renderAll();
+      toast(editing ? 'Plan and meal suggestions updated.' : 'Personalized plan ready!');
     }
 
     function addMinutesToTime(hhmm, delta) {
@@ -1537,7 +1908,7 @@
       const action = params.get('action');
       const tab = params.get('tab');
       if (action === 'walk' && state.initialized) openModal('walkModal');
-      else if (tab && ['diary', 'progress', 'programs', 'recipes'].includes(tab)) switchTab(tab);
+      else if (tab && ['diary', 'plan', 'progress', 'programs', 'recipes'].includes(tab)) switchTab(tab);
       if (synced.length) {
         // Drop the one-time health values after applying them, but keep tab deep links.
         const keep = new URLSearchParams();
@@ -1570,7 +1941,7 @@
         const parsed = JSON.parse(fromB64(document.getElementById('restoreBox').value));
         const oldBackup = parsed && typeof parsed === 'object' && (parsed.goal || parsed.foodLogs || parsed.dailyWeights || parsed.nutritionProfile);
         state = normalizeState(oldBackup ? migrateLegacyState(parsed) : parsed);
-        saveState(); closeModal('syncModal'); renderAll(); toast('Backup restored!');
+        saveState(); ensureMealPlanWindow(); closeModal('syncModal'); renderAll(); toast('Backup restored!');
       } catch (e) { toast('Invalid backup code.'); }
     }
     function resetAll() {
@@ -1579,9 +1950,10 @@
     }
 
     function switchTab(name) {
-      if (!['diary', 'progress', 'programs', 'recipes'].includes(name)) return;
+      if (!['diary', 'plan', 'progress', 'programs', 'recipes'].includes(name)) return;
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+      if (name === 'plan' && state.initialized && ensureMealPlanWindow()) renderAll();
     }
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -1607,6 +1979,7 @@
     window.addEventListener('load', () => {
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
       const synced = applyUrlParams();
+      if (state.initialized) ensureMealPlanWindow();
       renderAll();
       if (!state.initialized) openOnboarding();
       if (migratedFromLegacy) toast('Your previous Metabolic Quest data was imported.');
