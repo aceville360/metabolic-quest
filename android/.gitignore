@@ -1,0 +1,10 @@
+.gradle/
+local.properties
+build/
+app/build/
+app/src/main/assets/index.html
+app/src/main/assets/manifest.json
+app/src/main/assets/sw.js
+app/src/main/assets/icon.svg
+app/src/main/assets/icon-192.png
+app/src/main/assets/icon-512.png

@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.aceville.metabolicquest'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.aceville.metabolicquest'
+        minSdk 26
+        targetSdk 35
+        versionCode 508
+        versionName '5.8.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.18.0'
+}
+
+// Keep the single source of truth for the PWA at the repository root. Every Android
+// build copies those six files into the WebView's local assets, so web and APK stay in sync.
+def repoRoot = rootProject.projectDir.parentFile
+def webAssetsDir = layout.projectDirectory.dir('src/main/assets')
+
+tasks.register('syncWebAssets', Sync) {
+    from(repoRoot) {
+        include 'index.html'
+        include 'manifest.json'
+        include 'sw.js'
+        include 'icon.svg'
+        include 'icon-192.png'
+        include 'icon-512.png'
+    }
+    into(webAssetsDir)
+}
+
+tasks.named('preBuild').configure {
+    dependsOn 'syncWebAssets'
+}

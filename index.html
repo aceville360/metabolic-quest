@@ -574,7 +574,7 @@
         <form onsubmit="logWeightEntry(event)" style="margin-top:14px;">
           <div class="form-row">
             <label class="field">Date<input type="date" id="wLogDate" required /></label>
-            <label class="field">Weight (<span class="unit-lbl">kg</span>)<input type="number" step="0.1" min="20" max="500" id="wLogVal" required /></label>
+            <label class="field"><span>Weight (<span class="unit-lbl">kg</span>)</span><input type="number" step="0.1" min="20" max="500" id="wLogVal" required /></label>
             <label class="field">Waist (cm)<input type="number" step="0.1" min="20" max="300" id="wLogWaist" placeholder="Optional" /></label>
           </div>
           <button type="submit" class="btn btn-primary btn-sm">+ Log Weight Check-In</button>
@@ -802,6 +802,7 @@
 
   <script>
     const STORE_KEY = 'metabolic_quest_v5';
+    const IS_NATIVE_ANDROID = /[?&]native=android(?:&|$)/.test(window.location.search);
     let memFallback = null;
     const getStore = (k) => { try { return localStorage.getItem(k); } catch (e) { return memFallback; } };
     const setStore = (k, v) => { memFallback = v; try { localStorage.setItem(k, v); } catch (e) {} };
@@ -2666,7 +2667,7 @@
     /* PWA Install & URL Params */
     let deferredPrompt = null;
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone || IS_NATIVE_ANDROID;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault(); deferredPrompt = e;
       if (!isStandalone) {
@@ -2683,7 +2684,7 @@
 
     window.addEventListener('resize', () => positionNavWalker(false));
     window.addEventListener('load', () => {
-      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+      if ('serviceWorker' in navigator && !IS_NATIVE_ANDROID) navigator.serviceWorker.register('./sw.js').catch(() => {});
       const synced = applyUrlParams();
       if (state.initialized) ensureMealPlanWindow();
       renderAll();
