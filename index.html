@@ -285,7 +285,7 @@
 
     /* Quest Walker — a gentle companion in the navigation */
     .nav-walker-rail { position: absolute; top: 12px; left: 30px; right: 30px; height: 1px; pointer-events: none; background: repeating-linear-gradient(to right, rgba(148,163,184,0.28) 0 3px, transparent 3px 7px); }
-    .nav-walker { position: absolute; top: 0; left: 0; width: 24px; height: 25px; border: 0; padding: 0; background: transparent; display: grid; place-items: center; cursor: pointer; z-index: 2; transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .nav-walker { position: absolute; top: 0; left: 0; width: 24px; height: 25px; border: 0; padding: 0; background: transparent; display: grid; place-items: center; cursor: pointer; z-index: 2; --walker-idle: 1.65s; transition: transform 0.6s cubic-bezier(0.22, 0.7, 0.28, 1); will-change: transform; }
     .nav-walker:focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; border-radius: 8px; }
     .nav-walker .walker-art { width: 20px; height: 25px; }
     .nav-walker[hidden], .nav-walker-rail[hidden] { display: none; }
@@ -294,15 +294,33 @@
     .walker-torso { fill: var(--emerald); }
     .walker-arm, .walker-leg { fill: none; stroke: #4ade80; stroke-width: 3; stroke-linecap: round; }
     .walker-body { transform: scaleX(var(--figure-scale, 1)); transform-origin: 22px 30px; transform-box: view-box; transition: transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1); }
-    .walker-leg { transform-box: view-box; }
+    .walker-figure { transform-box: view-box; transform-origin: 22px 54px; }
+    .walker-leg, .walker-arm { transform-box: view-box; }
     .walker-leg-left { transform-origin: 19px 40px; }
     .walker-leg-right { transform-origin: 25px 40px; }
-    .walking .walker-figure { animation: walkerBob 0.44s ease-in-out 1; }
-    .walking .walker-leg-left { animation: walkerStrideLeft 0.44s ease-in-out 1; }
-    .walking .walker-leg-right { animation: walkerStrideRight 0.44s ease-in-out 1; }
-    @keyframes walkerBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
-    @keyframes walkerStrideLeft { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(13deg); } }
-    @keyframes walkerStrideRight { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-13deg); } }
+    .walker-arm-left { transform-origin: 13px 24px; }
+    .walker-arm-right { transform-origin: 31px 24px; }
+    .journey-walker { --walker-idle: 2.05s; }
+    .nav-walker .walker-figure, .journey-walker .walker-figure { animation: walkerIdleBob var(--walker-idle, 1.65s) ease-in-out infinite; }
+    .nav-walker .walker-leg-left, .journey-walker .walker-leg-left { animation: walkerIdleLeft var(--walker-idle, 1.65s) ease-in-out infinite; }
+    .nav-walker .walker-leg-right, .journey-walker .walker-leg-right { animation: walkerIdleRight var(--walker-idle, 1.65s) ease-in-out infinite; }
+    .nav-walker .walker-arm-left, .journey-walker .walker-arm-left { animation: walkerIdleArmLeft var(--walker-idle, 1.65s) ease-in-out infinite; }
+    .nav-walker .walker-arm-right, .journey-walker .walker-arm-right { animation: walkerIdleArmRight var(--walker-idle, 1.65s) ease-in-out infinite; }
+    .nav-walker.walking .walker-figure, .journey-walker.walking .walker-figure { animation: walkerRunBob 0.28s ease-in-out infinite; }
+    .nav-walker.walking .walker-leg-left, .journey-walker.walking .walker-leg-left { animation: walkerRunLeft 0.28s ease-in-out infinite; }
+    .nav-walker.walking .walker-leg-right, .journey-walker.walking .walker-leg-right { animation: walkerRunRight 0.28s ease-in-out infinite; }
+    .nav-walker.walking .walker-arm-left, .journey-walker.walking .walker-arm-left { animation: walkerRunArmLeft 0.28s ease-in-out infinite; }
+    .nav-walker.walking .walker-arm-right, .journey-walker.walking .walker-arm-right { animation: walkerRunArmRight 0.28s ease-in-out infinite; }
+    @keyframes walkerIdleBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+    @keyframes walkerIdleLeft { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+    @keyframes walkerIdleRight { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(-6deg); } }
+    @keyframes walkerIdleArmLeft { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-5deg); } }
+    @keyframes walkerIdleArmRight { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+    @keyframes walkerRunBob { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-2.2px) rotate(1.8deg); } }
+    @keyframes walkerRunLeft { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(22deg); } }
+    @keyframes walkerRunRight { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(-22deg); } }
+    @keyframes walkerRunArmLeft { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(-12deg); } }
+    @keyframes walkerRunArmRight { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(12deg); } }
 
     /* Quest Walker card */
     .journey-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
@@ -379,7 +397,7 @@
       .journey-avatar .walker-art { width: 54px; height: 74px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .tab-panel.active, .walker-figure, .walker-leg-left, .walker-leg-right { animation: none !important; }
+      .tab-panel.active, .walker-art, .walker-art * { animation: none !important; }
       .nav-walker, .walker-body, .journey-progress span, .nav-item, .nav-item span { transition: none !important; }
     }
 
@@ -1410,7 +1428,7 @@
               <div class="journey-meta">${progressCopy}</div>
             </div>
           </div>
-          <p class="journey-note">A soft picture of your logged weight trend — not a body rating. Your walker follows you through the app.</p>
+          <p class="journey-note">A soft picture of your logged weight trend — not a body rating. Your walker keeps walking and runs ahead when you switch tabs.</p>
         </div>`;
       }
       const changed = lastWalkerProgress !== null && Math.abs(w.progress - lastWalkerProgress) > 0.0005;
