@@ -44,16 +44,6 @@
     button, input, select, textarea { font-family: inherit; }
     .container { max-width: 720px; margin: 0 auto; padding: 14px; }
     .app-note { color: var(--muted); font-size: 0.72rem; line-height: 1.45; padding-bottom: 20px; margin-bottom: 8px; }
-    @media (max-width: 360px) {
-      .gauge-center { width: 140px; height: 102px; }
-      .gauge-center svg { width: 140px; height: 102px; }
-      .gauge-center-text { inset: 23px 0 0 0; }
-      .gauge-rem-num { font-size: 1.8rem; }
-      .gauge-side-val { font-size: 1.1rem; }
-      .gauge-side-lbl { font-size: 0.68rem; }
-      .gauge-goal-lbl { font-size: 0.68rem; }
-    }
-
     /* Top Bar */
     .top-bar {
       display: flex; align-items: center; justify-content: space-between;
@@ -206,6 +196,30 @@
     .plan-empty { text-align: center; }
     .plan-empty .muted { margin-top: 5px; }
 
+    /* Day handoff */
+    .day-carryover, .day-wrap-card { border-radius: 18px; padding: 14px; margin: 14px 0; }
+    .day-carryover { background: linear-gradient(135deg, rgba(34,197,94,0.15), rgba(21,28,26,0.7)); border: 1px solid rgba(74,222,128,0.28); }
+    .day-carryover.day-ready { border-color: rgba(245,158,11,0.36); background: linear-gradient(135deg, rgba(245,158,11,0.14), rgba(21,28,26,0.7)); }
+    .day-carryover-kicker, .day-wrap-kicker, .wrap-kicker { font-size: 0.67rem; font-weight: 800; letter-spacing: 0.6px; color: #4ade80; text-transform: uppercase; }
+    .day-ready .day-carryover-kicker { color: #fbbf24; }
+    .day-carryover-title, .day-wrap-title { font-size: 0.98rem; font-weight: 800; line-height: 1.35; margin: 3px 0 4px; }
+    .day-wrap-card { background: linear-gradient(135deg, rgba(34,197,94,0.10), rgba(21,28,26,0.6)); border: 1px solid rgba(74,222,128,0.25); margin: 14px 0 6px; }
+    .day-wrap-card.closed { border-color: rgba(245,158,11,0.32); background: linear-gradient(135deg, rgba(245,158,11,0.13), rgba(21,28,26,0.6)); }
+    .day-wrap-card.closed .day-wrap-kicker { color: #fbbf24; }
+    .wrap-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .carry-note { background: rgba(245,158,11,0.12); border-left: 3px solid #f59e0b; border-radius: 8px; padding: 8px 10px; margin: 9px 0; font-size: 0.8rem; line-height: 1.45; }
+    .carry-plan { background: rgba(0,0,0,0.2); border-radius: 12px; padding: 9px 10px; margin: 9px 0; font-size: 0.8rem; line-height: 1.45; }
+    .wrap-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+    .wrap-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .wrap-stat-val { font-size: 1.2rem; font-weight: 900; }
+    .wrap-stat-lbl { font-size: 0.68rem; color: var(--muted); line-height: 1.3; }
+    .wrap-next { background: rgba(34,197,94,0.08); border: 1px solid rgba(74,222,128,0.22); border-radius: 14px; padding: 12px; margin: 12px 0; }
+    .wrap-next-meal { font-weight: 800; font-size: 0.94rem; margin: 4px 0; line-height: 1.35; }
+    .wrap-next-all { margin-top: 8px; font-size: 0.8rem; }
+    .wrap-next-all summary { cursor: pointer; color: #4ade80; font-weight: 700; }
+    .wrap-next-all ul { padding-left: 18px; margin: 8px 0 0; line-height: 1.55; }
+    .wrap-next-all li { margin-bottom: 3px; }
+
     /* Momentum Gauge */
     .score-wrap { text-align: center; padding: 8px 0; }
     .score-num { font-size: 2.6rem; font-weight: 900; line-height: 1; }
@@ -288,6 +302,17 @@
     .toast.show { opacity: 1; }
     svg.chart-svg { width: 100%; height: auto; display: block; background: var(--surface-2); border-radius: 12px; }
     .timer-big { font-size: 2.6rem; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; margin: 6px 0; color: #4ade80; }
+
+    @media (max-width: 360px) {
+      .gauge-center { width: 140px; height: 102px; }
+      .gauge-center svg { width: 140px; height: 102px; }
+      .gauge-center-text { inset: 23px 0 0 0; }
+      .gauge-rem-num { font-size: 1.8rem; }
+      .gauge-side-val { font-size: 0.94rem; }
+      .gauge-side-lbl { font-size: 0.68rem; }
+      .gauge-goal-lbl { font-size: 0.68rem; }
+    }
+
   </style>
 </head>
 <body>
@@ -368,6 +393,8 @@
         </div>
       </div>
 
+      <div id="dayCarryover"></div>
+
       <!-- Personalized Guidance Banner -->
       <div class="card" id="guidanceCard" style="border-left:4px solid var(--emerald);">
         <div style="font-size:0.72rem; font-weight:800; color:#4ade80; letter-spacing:0.6px;">PERSONALIZED GUIDANCE</div>
@@ -377,6 +404,7 @@
 
       <!-- Meal Slots -->
       <div id="mealSlotsContainer"></div>
+      <div id="dayReadyInline"></div>
 
       <!-- Activity & Water Card -->
       <div class="card">
@@ -407,6 +435,8 @@
         <div class="muted" id="habitTimingHint"></div>
         <div class="habit-chips" id="dailyHabitChips"></div>
       </div>
+
+      <div id="dayWrapCard"></div>
     </section>
 
     <!-- TAB 2: PLAN AHEAD -->
@@ -644,6 +674,17 @@
     </div>
   </div>
 
+  <!-- DAY WRAP / HANDOFF MODAL -->
+  <div id="dayWrapModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="dayWrapTitle">🌙 Wrap up today</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('dayWrapModal')" aria-label="Close day wrap">✕</button>
+      </div>
+      <div id="dayWrapBody"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -751,6 +792,9 @@
         water: {},      // { "YYYY-MM-DD": 4 }
         habits: {},     // { "YYYY-MM-DD": { sunlight: true, ... } }
         weights: [],    // [{ date, weight, waist }]
+        dayClosures: {}, // { "YYYY-MM-DD": { closedAt } } — user wrapped this day
+        dayNotes: {},    // { "YYYY-MM-DD": "prep note" } — written the night before
+        carryoverDismissed: null,
         bestStreak: 0
       };
     }
@@ -893,6 +937,31 @@
         });
       }
 
+      const dayClosures = {};
+      if (raw.dayClosures && typeof raw.dayClosures === 'object' && !Array.isArray(raw.dayClosures)) {
+        const earliestClosed = shiftISO(today, -60);
+        Object.keys(raw.dayClosures).forEach(date => {
+          if (!isValidISODate(date) || date < earliestClosed || date > today) return;
+          const c = raw.dayClosures[date];
+          if (c === true || (c && typeof c === 'object' && !Array.isArray(c))) {
+            const stamp = finiteNum(c && c.closedAt, 0, 1e15) ?? Date.now();
+            dayClosures[date] = { closedAt: Math.round(stamp) };
+          }
+        });
+      }
+      const dayNotes = {};
+      if (raw.dayNotes && typeof raw.dayNotes === 'object' && !Array.isArray(raw.dayNotes)) {
+        const earliestNote = shiftISO(today, -14);
+        const latestNote = shiftISO(today, 30);
+        Object.keys(raw.dayNotes).forEach(date => {
+          if (!isValidISODate(date) || date < earliestNote || date > latestNote) return;
+          if (typeof raw.dayNotes[date] !== 'string') return;
+          const text = raw.dayNotes[date].trim().slice(0, 240);
+          if (text) dayNotes[date] = text;
+        });
+      }
+      const carryoverDismissed = isValidISODate(raw.carryoverDismissed) ? raw.carryoverDismissed : null;
+
       const pathAliases = { loss21: 'steady21', fast168: 'daylight', highpro: 'protein-anchor', keto: 'low-carb', vitality: 'balance' };
       const activeId = pathAliases[raw.activeProgramId] || raw.activeProgramId;
       const out = {
@@ -901,6 +970,7 @@
         activeProgramId: PROGRAMS.some(x => x.id === activeId) ? activeId : 'reset14',
         diaryDate: isValidISODate(raw.diaryDate) && raw.diaryDate <= today ? raw.diaryDate : today,
         meals, mealPlan, burned, water, habits, weights,
+        dayClosures, dayNotes, carryoverDismissed,
         bestStreak: Math.max(0, Math.round(finiteNum(raw.bestStreak, 0, 100000) ?? 0))
       };
       return out;
@@ -1011,6 +1081,8 @@
 
     let migratedFromLegacy = false;
     let state = loadState();
+    let planOpenDate = null;
+    let wrapDate = null;
     function loadState() {
       const raw = getStore(STORE_KEY);
       if (raw) {
@@ -1255,6 +1327,7 @@
         carb: item.carb, pro: item.pro, fat: item.fat, whole: item.whole, sugar: item.sugar,
         servings: item.servings, fromPlan: true, recipeId: item.recipeId
       });
+      markDayChanged(date);
       calibrateMealPlanForDate(date);
       saveState(); renderAll();
       toast(`Added your planned ${slotKey.toLowerCase()} to Diary.`);
@@ -1263,6 +1336,169 @@
       if (!isValidISODate(date) || date > todayISO()) return;
       state.diaryDate = date; saveState(); switchTab('diary'); renderAll();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function isDayClosed(date) { return !!(state.dayClosures && state.dayClosures[date]); }
+    function markDayChanged(date) {
+      if (state.dayClosures && state.dayClosures[date]) delete state.dayClosures[date];
+    }
+    function firstSuggestedMeal(date) {
+      for (const slot of MEAL_SLOTS) {
+        if (hasActualForSlot(date, slot.key)) continue;
+        const meal = getPlanMeal(date, slot.key);
+        if (meal) return { ...meal, slotKey: slot.key, icon: slot.icon };
+      }
+      return null;
+    }
+    function getDayProgressStats(date) {
+      const t = computeTargets();
+      const sum = getDaySummary(date);
+      const burned = Number(state.burned[date] || 0);
+      const loggedMeals = MEAL_SLOTS.filter(slot => hasActualForSlot(date, slot.key)).length;
+      const followed = MEAL_SLOTS.filter(slot => (state.meals[date] || []).some(it => it.slot === slot.key && it.fromPlan === true)).length;
+      const habits = DAILY_HABITS.filter(h => (state.habits[date] || {})[h.id]).length;
+      return { t, sum, targetCal: t.kcalGoal + burned, loggedMeals, followed, habits };
+    }
+    function openPlanForDate(date) {
+      if (!isValidISODate(date) || !planWindowDates().includes(date)) return;
+      planOpenDate = date;
+      switchTab('plan');
+      renderAll();
+      setTimeout(() => {
+        const day = document.getElementById('plan-day-' + date);
+        if (day) day.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+    function openDayWrap(date) {
+      if (!isValidISODate(date) || date > todayISO()) return;
+      wrapDate = date;
+      if (date === todayISO()) ensureMealPlanWindow();
+      const stats = getDayProgressStats(date);
+      const nextDate = shiftISO(date, 1);
+      const nextMeal = firstSuggestedMeal(nextDate);
+      const nextRows = MEAL_SLOTS.map(slot => {
+        const m = getPlanMeal(nextDate, slot.key);
+        return m ? `<li>${slot.icon} <strong>${slot.key}:</strong> ${escapeHTML(m.name)} <span class="muted">· ${m.cal} kcal</span></li>` : '';
+      }).filter(Boolean).join('');
+      document.getElementById('dayWrapTitle').textContent = date === todayISO() ? '🌙 Wrap up today' : '🌙 Wrap up this day';
+      document.getElementById('dayWrapBody').innerHTML = `
+        <p class="muted" style="margin-top:0;">A quick look back, then a clear next step. Wrapping up does not lock your diary.</p>
+        <div class="wrap-stats">
+          <div class="wrap-stat"><div class="wrap-stat-val">${Math.round(stats.sum.cal).toLocaleString()}</div><div class="wrap-stat-lbl">kcal today / ${Math.round(stats.targetCal).toLocaleString()}</div></div>
+          <div class="wrap-stat"><div class="wrap-stat-val">${Math.round(stats.sum.pro)}g</div><div class="wrap-stat-lbl">protein / ${stats.t.proG}g</div></div>
+          <div class="wrap-stat"><div class="wrap-stat-val">${stats.followed}/4</div><div class="wrap-stat-lbl">meals from your plan</div></div>
+          <div class="wrap-stat"><div class="wrap-stat-val">${stats.habits}/7</div><div class="wrap-stat-lbl">daily habits</div></div>
+        </div>
+        <div class="wrap-next">
+          <div class="wrap-kicker">NEXT · ${escapeHTML(planDateDisplay(nextDate))}</div>
+          <div class="wrap-next-meal">${nextMeal ? nextMeal.icon + ' ' + escapeHTML(nextMeal.name) : 'Tomorrow’s plan is waiting.'}</div>
+          <div class="muted">${nextMeal ? `${nextMeal.cal} kcal · P:${nextMeal.pro}g C:${nextMeal.carb}g F:${nextMeal.fat}g · your first suggestion` : 'Tap “Wrap up” to open your next-day plan and choose what fits.'}</div>
+          ${nextRows ? `<details class="wrap-next-all"><summary>Preview tomorrow’s meal plan</summary><ul>${nextRows}</ul></details>` : ''}
+        </div>
+        <label class="field">One thing to prepare for tomorrow (optional)<textarea id="wrapPrepNote" maxlength="240" placeholder="e.g., boil eggs for breakfast or set out my walking shoes"></textarea></label>
+        <button class="btn btn-primary" style="width:100%;" onclick="commitDayWrap()">🌙 Wrap up &amp; preview tomorrow</button>
+        <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="closeModal('dayWrapModal')">Keep logging</button>
+      `;
+      const noteField = document.getElementById('wrapPrepNote');
+      if (noteField) noteField.value = state.dayNotes[nextDate] || '';
+      openModal('dayWrapModal');
+    }
+    function commitDayWrap() {
+      const date = wrapDate;
+      if (!isValidISODate(date)) return;
+      const nextDate = shiftISO(date, 1);
+      const noteField = document.getElementById('wrapPrepNote');
+      const note = noteField ? noteField.value.trim().slice(0, 240) : '';
+      if (!state.dayClosures) state.dayClosures = {};
+      if (!state.dayNotes) state.dayNotes = {};
+      state.dayClosures[date] = { closedAt: Date.now() };
+      if (note) state.dayNotes[nextDate] = note;
+      else delete state.dayNotes[nextDate];
+      state.carryoverDismissed = null;
+      saveState(); closeModal('dayWrapModal'); renderAll();
+      toast(date === todayISO() ? 'Day wrapped. Tomorrow is ready.' : 'Day wrapped.');
+      if (date === todayISO() || nextDate === todayISO()) openPlanForDate(nextDate);
+      else if (nextDate <= todayISO()) openPlanInDiary(nextDate);
+      wrapDate = null;
+    }
+    function reopenDay(date) {
+      if (!isValidISODate(date) || date > todayISO()) return;
+      if (state.dayClosures) delete state.dayClosures[date];
+      state.carryoverDismissed = null;
+      saveState(); renderAll();
+      toast('Day reopened. Wrap it again whenever you are ready.');
+    }
+    function dismissCarryover(date) {
+      state.carryoverDismissed = date;
+      saveState(); renderAll();
+    }
+    function renderDayReadyInline(date) {
+      const holder = document.getElementById('dayReadyInline');
+      if (!holder) return;
+      if (date !== todayISO() || isDayClosed(date)) { holder.innerHTML = ''; return; }
+      const stats = getDayProgressStats(date);
+      if (stats.loggedMeals < 3) { holder.innerHTML = ''; return; }
+      holder.innerHTML = `<div class="day-carryover day-ready">
+        <div class="day-carryover-kicker">DAY IS WRAPPING UP</div>
+        <div class="day-carryover-title">${stats.loggedMeals === MEAL_SLOTS.length ? 'All four meal slots are logged.' : `You’ve logged ${stats.loggedMeals} of 4 meal slots.`}</div>
+        <div class="muted">Ready to move to tomorrow? Wrap up for a quick look back and tomorrow’s first suggestion.</div>
+        <div class="wrap-actions"><button class="btn btn-primary btn-sm" onclick="openDayWrap('${date}')">🌙 Wrap up &amp; prep tomorrow</button></div>
+      </div>`;
+    }
+    function renderDayCarryover(date) {
+      const holder = document.getElementById('dayCarryover');
+      if (!holder) return;
+      if (date !== todayISO() || isDayClosed(date)) { holder.innerHTML = ''; return; }
+      const stats = getDayProgressStats(date);
+      if (stats.loggedMeals >= 3) { holder.innerHTML = ''; return; }
+      const previous = shiftISO(date, -1);
+      if (!isDayClosed(previous) || state.carryoverDismissed === date) { holder.innerHTML = ''; return; }
+      const prevStats = getDayProgressStats(previous);
+      const note = state.dayNotes[date] || '';
+      const first = firstSuggestedMeal(date);
+      holder.innerHTML = `<div class="day-carryover">
+        <div class="day-carryover-kicker">DAY CARRYOVER</div>
+        <div class="day-carryover-title">Yesterday is wrapped. Let’s continue.</div>
+        <div class="muted">You logged ${prevStats.loggedMeals} of 4 meal slots and ${prevStats.habits} daily habit${prevStats.habits === 1 ? '' : 's'} yesterday.</div>
+        ${note ? `<div class="carry-note">📝 Your prep note: ${escapeHTML(note)}</div>` : ''}
+        ${first ? `<div class="carry-plan"><div class="day-carryover-kicker">FIRST ON TODAY’S PLAN</div><strong>${first.icon} ${escapeHTML(first.name)}</strong> · ${first.cal} kcal</div>` : ''}
+        <div class="wrap-actions">
+          <button class="btn btn-primary btn-sm" onclick="openPlanForDate('${date}')">🗓️ Open today’s plan</button>
+          <button class="btn btn-outline btn-sm" onclick="dismissCarryover('${date}')">Dismiss</button>
+        </div>
+      </div>`;
+    }
+    function renderDayWrapCard(date) {
+      const holder = document.getElementById('dayWrapCard');
+      if (!holder) return;
+      if (date !== todayISO()) { holder.innerHTML = ''; return; }
+      const stats = getDayProgressStats(date);
+      const nextDate = shiftISO(date, 1);
+      const nextMeal = firstSuggestedMeal(nextDate);
+      if (isDayClosed(date)) {
+        const note = state.dayNotes[nextDate] || '';
+        holder.innerHTML = `<div class="day-wrap-card closed">
+          <div class="day-wrap-kicker">🌙 DAY WRAPPED</div>
+          <div class="day-wrap-title">Your next day is set up.</div>
+          <div class="muted">${nextMeal ? `First suggestion: ${nextMeal.icon} ${escapeHTML(nextMeal.name)} · ${nextMeal.cal} kcal` : 'Your plan is ready when you are.'}</div>
+          ${note ? `<div class="carry-note">📝 For tomorrow: ${escapeHTML(note)}</div>` : ''}
+          <div class="wrap-actions">
+            <button class="btn btn-primary btn-sm" onclick="openPlanForDate('${nextDate}')">🗓️ Preview tomorrow’s plan</button>
+            <button class="btn btn-outline btn-sm" onclick="reopenDay('${date}')">Reopen day</button>
+          </div>
+        </div>`;
+        return;
+      }
+      if (stats.loggedMeals >= 3) { holder.innerHTML = ''; return; }
+      holder.innerHTML = `<div class="day-wrap-card">
+        <div class="day-wrap-kicker">END OF DAY</div>
+        <div class="day-wrap-title">Done logging? Hand off to tomorrow.</div>
+        <div class="muted">Wrap up to preview today’s totals and tomorrow’s first meal. You can add a prep note and reopen the day anytime.</div>
+        <div class="wrap-actions">
+          <button class="btn btn-primary btn-sm" onclick="openDayWrap('${date}')">🌙 Wrap up &amp; prep tomorrow</button>
+          <button class="btn btn-outline btn-sm" onclick="openPlanForDate('${nextDate}')">🗓️ Tomorrow’s plan</button>
+        </div>
+      </div>`;
     }
 
     function computeMomentum() {
@@ -1419,6 +1655,7 @@
           ${planWas}
         `;
       }).join('');
+      renderDayReadyInline(dt);
       const planLink = document.getElementById('guidancePlanLink');
       if (planLink) {
         const hasPlan = !!(state.mealPlan && state.mealPlan[dt] && Object.keys(state.mealPlan[dt]).length);
@@ -1434,6 +1671,9 @@
       document.getElementById('dailyHabitChips').innerHTML = DAILY_HABITS.map(h => `
         <button class="h-chip ${hMap[h.id] ? 'done' : ''}" onclick="toggleHabit('${h.id}')">${h.label}</button>
       `).join('');
+
+      renderDayCarryover(dt);
+      renderDayWrapCard(dt);
     }
 
     function planDateDisplay(date) {
@@ -1504,7 +1744,7 @@
         }).join('');
         const plannedTotal = Math.round(actual.cal + planCal);
         const totalLabel = planCal > 0 ? `≈${plannedTotal.toLocaleString()} / ${targetCal.toLocaleString()} kcal` : `${Math.round(actual.cal).toLocaleString()} / ${targetCal.toLocaleString()} kcal`;
-        return `<details class="plan-day" ${isToday ? 'open' : ''}>
+        return `<details id="plan-day-${date}" class="plan-day" ${(isToday || date === planOpenDate) ? 'open' : ''}>
           <summary>
             <span class="plan-day-date">${planDateDisplay(date)}</span>
             <span class="plan-day-total">${totalLabel}</span>
@@ -1620,16 +1860,19 @@
       const dt = state.diaryDate;
       if (!state.habits[dt]) state.habits[dt] = {};
       state.habits[dt][id] = !state.habits[dt][id];
+      markDayChanged(dt);
       saveState(); renderAll();
     }
     function adjustWater(delta) {
       const dt = state.diaryDate;
       state.water[dt] = Math.max(0, Math.min(20, Number(state.water[dt] || 0) + delta));
+      markDayChanged(dt);
       saveState(); renderAll();
     }
     function logBurned(kcal, label) {
       const dt = state.diaryDate;
       state.burned[dt] = Number(state.burned[dt] || 0) + kcal;
+      markDayChanged(dt);
       regenerateMealPlanAfterIntake(dt);
       saveState(); renderAll();
       toast(`Logged ${label} (+${kcal} kcal burned)`);
@@ -1685,6 +1928,7 @@
         whole: !sugar && document.getElementById('mWhole').checked, sugar,
         servings: 1, fromPlan: false, recipeId: ''
       });
+      markDayChanged(dt);
       regenerateMealPlanAfterIntake(dt);
       saveState(); closeModal('mealModal'); renderAll();
       toast('Added to Diary!');
@@ -1695,12 +1939,14 @@
       const dt = state.diaryDate;
       if (!state.meals[dt]) state.meals[dt] = [];
       state.meals[dt].push({ id: newId('meal'), ...r, servings: 1, fromPlan: false });
+      markDayChanged(dt);
       regenerateMealPlanAfterIntake(dt);
       saveState(); renderAll();
       toast(`Logged "${r.name}"`);
     }
     function deleteMeal(dt, id) {
       state.meals[dt] = (state.meals[dt] || []).filter(x => x.id !== id);
+      markDayChanged(dt);
       if (state.mealPlan && state.mealPlan[dt]) calibrateMealPlanForDate(dt);
       saveState(); renderAll();
     }
