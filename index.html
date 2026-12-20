@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Metabolic Quest" />
-  <title>Metabolic Quest — Meal Plans, Diary &amp; Weekly Momentum</title>
+  <title>Metabolic Quest — Meal Plans, Shopping Lists &amp; Weekly Momentum</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
@@ -333,6 +333,29 @@
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-head h2 { margin: 0; font-size: 1.1rem; }
 
+    /* Recipe ingredients + weekly shopping checklist */
+    .ingredient-details { margin-top: 5px; font-size: 0.76rem; }
+    .ingredient-details summary { cursor: pointer; color: #86efac; font-weight: 700; width: max-content; }
+    .ingredient-count { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 999px; background: rgba(34,197,94,0.14); color: #bbf7d0; font-size: 0.64rem; }
+    .ingredient-list { list-style: none; margin: 7px 0 0; padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+    .ingredient-list li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 0.74rem; border-bottom: 1px solid rgba(148,163,184,0.08); }
+    .ingredient-list li:last-child { border-bottom: 0; }
+    .ingredient-amount { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .shopping-modal { max-width: 560px; }
+    .shopping-summary { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 9px 10px; background: rgba(34,197,94,0.08); border: 1px solid rgba(74,222,128,0.18); border-radius: 12px; font-size: 0.8rem; }
+    .shopping-group { margin-top: 14px; }
+    .shopping-group h3 { margin: 0 0 6px; font-size: 0.88rem; font-weight: 800; }
+    .shopping-items { display: flex; flex-direction: column; gap: 5px; }
+    .shopping-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+    .shopping-item input[type="checkbox"] { width: 18px; height: 18px; min-width: 18px; padding: 0; margin: 0; accent-color: var(--emerald); }
+    .shopping-name { flex: 1; min-width: 0; font-size: 0.84rem; font-weight: 600; }
+    .shopping-amount { color: #bbf7d0; font-size: 0.76rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .shopping-item.checked { opacity: 0.55; }
+    .shopping-item.checked .shopping-name { text-decoration: line-through; }
+    .shopping-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .shopping-actions .btn { flex: 1 1 140px; }
+    #shoppingProgress { color: var(--muted); }
+
     /* Toast */
     .toast {
       position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
@@ -492,7 +515,8 @@
         <h2>🗓️ Plan ahead</h2>
         <p class="muted">Optional suggestions for the next seven days. Tap <strong>Ate this</strong> to turn a planned meal into a Diary entry, or log what you actually ate. The rest of that day’s suggestions recalibrate around your real totals. Portions and totals are approximate.</p>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0;">
-          <button class="btn btn-primary btn-sm" onclick="generateWeekPlan()">✨ Rebuild 7-day suggestions</button>
+          <button class="btn btn-primary btn-sm" onclick="generateWeekPlan()">✨ Rebuild 7-day meal plan</button>
+          <button class="btn btn-outline btn-sm" onclick="openShoppingList()">🛒 Weekly shopping list</button>
         </div>
         <p class="muted" id="planSummary" style="margin:8px 0 0; font-size:0.78rem;"></p>
       </div>
@@ -551,6 +575,15 @@
 
     <!-- TAB 4: RECIPES & HOME WORKOUTS -->
     <section id="tab-recipes" class="tab-panel">
+      <div class="card">
+        <h2>🗓️ Plan the week, shop once</h2>
+        <p class="muted">Turn your current Focus Path into seven days of meals, then let the ingredients roll up into a grouped market list. Swap any meal you don’t feel like eating — the list recalculates.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+          <button class="btn btn-primary btn-sm" onclick="buildWeekPlanFromRecipes()">✨ Generate 7-day plan</button>
+          <button class="btn btn-outline btn-sm" onclick="openShoppingList()">🛒 Shopping list</button>
+        </div>
+      </div>
+
       <div class="card">
         <h2>🍲 Everyday Recipes</h2>
         <p class="muted">Simple meals built around everyday ingredients — eggs, <em>mukene</em>, beans, tilapia, chicken, local greens, avocado, and a small portion of starch. Tap <strong>+ Log</strong> to add one straight to today's Diary.</p>
@@ -736,6 +769,17 @@
     </div>
   </div>
 
+  <!-- WEEKLY SHOPPING LIST MODAL -->
+  <div id="shoppingModal" class="modal-backdrop">
+    <div class="modal shopping-modal">
+      <div class="modal-head">
+        <h2>🛒 Weekly Shopping List</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('shoppingModal')" aria-label="Close shopping list">✕</button>
+      </div>
+      <div id="shoppingBody"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -802,6 +846,76 @@
     const MEAL_PLAN_DAYS = 7;
     const PLAN_SCALE_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5];
 
+    const SHOPPING_CATEGORIES = [
+      { id: 'proteins', label: 'Proteins', icon: '🥚' },
+      { id: 'greens', label: 'Greens & Veggies', icon: '🥬' },
+      { id: 'fats', label: 'Healthy Fats', icon: '🥑' },
+      { id: 'starches', label: 'Controlled Starches', icon: '🍠' },
+      { id: 'pantry', label: 'Pantry & Extras', icon: '🧂' }
+    ];
+    const INGREDIENT_INFO = {
+      eggs: { name: 'Eggs', category: 'proteins', unitSingular: 'egg', unitPlural: 'eggs', step: 1 },
+      mukene: { name: 'Mukene (silverfish)', category: 'proteins', unitSingular: 'g', unitPlural: 'g', step: 50 },
+      tilapia: { name: 'Tilapia', category: 'proteins', unitSingular: 'whole fish', unitPlural: 'whole fish', step: 1 },
+      chicken_thigh: { name: 'Chicken thighs', category: 'proteins', unitSingular: 'thigh', unitPlural: 'thighs', step: 1 },
+      beef_liver: { name: 'Beef liver / offals', category: 'proteins', unitSingular: 'g', unitPlural: 'g', step: 50 },
+      lean_beef: { name: 'Lean beef', category: 'proteins', unitSingular: 'g', unitPlural: 'g', step: 50 },
+      beans_dry: { name: 'Beans (dry)', category: 'proteins', unitSingular: 'g', unitPlural: 'g', step: 50 },
+      avocado: { name: 'Avocado', category: 'fats', unitSingular: 'avocado', unitPlural: 'avocados', step: 1 },
+      cooking_oil: { name: 'Cooking oil', category: 'fats', unitSingular: 'ml', unitPlural: 'ml', step: 10 },
+      lemon: { name: 'Lemon', category: 'greens', unitSingular: 'lemon', unitPlural: 'lemons', step: 1 },
+      nakati: { name: 'Nakati (amaranth greens)', category: 'greens', unitSingular: 'bunch', unitPlural: 'bunches', step: 1 },
+      cabbage: { name: 'Cabbage', category: 'greens', unitSingular: 'head', unitPlural: 'heads', step: 1 },
+      tomatoes: { name: 'Tomatoes', category: 'greens', unitSingular: 'tomato', unitPlural: 'tomatoes', step: 1 },
+      onion: { name: 'Onion', category: 'greens', unitSingular: 'onion', unitPlural: 'onions', step: 1 },
+      dodo: { name: 'Dodo greens', category: 'greens', unitSingular: 'bunch', unitPlural: 'bunches', step: 1 },
+      sukuma: { name: 'Sukuma wiki (collard greens)', category: 'greens', unitSingular: 'bunch', unitPlural: 'bunches', step: 1 },
+      leafy_greens: { name: 'Mixed leafy greens', category: 'greens', unitSingular: 'bunch', unitPlural: 'bunches', step: 1 },
+      bell_pepper: { name: 'Bell pepper', category: 'greens', unitSingular: 'pepper', unitPlural: 'peppers', step: 1 },
+      cucumber: { name: 'Cucumber', category: 'greens', unitSingular: 'cucumber', unitPlural: 'cucumbers', step: 1 },
+      spinach: { name: 'Spinach', category: 'greens', unitSingular: 'bunch', unitPlural: 'bunches', step: 1 },
+      sweet_potato: { name: 'Sweet potato', category: 'starches', unitSingular: 'piece', unitPlural: 'pieces', step: 1 },
+      matooke: { name: 'Matooke (green banana)', category: 'starches', unitSingular: 'piece', unitPlural: 'pieces', step: 1 },
+      rice_dry: { name: 'Rice (dry)', category: 'starches', unitSingular: 'g', unitPlural: 'g', step: 50 },
+      salt: { name: 'Salt', category: 'pantry', toTaste: true, shop: false },
+      sugary_drink: { name: 'Soda or sweetened juice', category: 'pantry', unitSingular: 'can', unitPlural: 'cans', step: 1, shop: false }
+    };
+    const RECIPE_INGREDIENTS = {
+      'b-eggs-nakati-avocado': [
+        { id: 'eggs', qty: 4 }, { id: 'nakati', qty: 1 }, { id: 'avocado', qty: 0.5 }
+      ],
+      'b-eggs-cabbage-tomato': [
+        { id: 'eggs', qty: 3 }, { id: 'cabbage', qty: 0.25 }, { id: 'tomatoes', qty: 2 }, { id: 'cooking_oil', qty: 5 }, { id: 'salt' }
+      ],
+      'b-mukene-dodo': [
+        { id: 'mukene', qty: 80 }, { id: 'dodo', qty: 1 }, { id: 'tomatoes', qty: 1 }, { id: 'onion', qty: 0.5 }, { id: 'cooking_oil', qty: 5 }, { id: 'salt' }
+      ],
+      'l-beans-eggs-cabbage-sweetpotato': [
+        { id: 'beans_dry', qty: 120 }, { id: 'eggs', qty: 2 }, { id: 'cabbage', qty: 0.25 }, { id: 'sweet_potato', qty: 1 }
+      ],
+      'l-tilapia-sukuma-avocado-matooke': [
+        { id: 'tilapia', qty: 1 }, { id: 'sukuma', qty: 1 }, { id: 'avocado', qty: 0.5 }, { id: 'matooke', qty: 1 }, { id: 'tomatoes', qty: 1 }, { id: 'cooking_oil', qty: 5 }, { id: 'salt' }
+      ],
+      'l-chicken-dodo-rice': [
+        { id: 'chicken_thigh', qty: 2 }, { id: 'dodo', qty: 1 }, { id: 'rice_dry', qty: 50 }, { id: 'cooking_oil', qty: 5 }, { id: 'salt' }
+      ],
+      'l-liver-cabbage-sweetpotato': [
+        { id: 'beef_liver', qty: 150 }, { id: 'cabbage', qty: 0.25 }, { id: 'sweet_potato', qty: 1 }, { id: 'tomatoes', qty: 1 }, { id: 'onion', qty: 0.5 }, { id: 'cooking_oil', qty: 5 }, { id: 'salt' }
+      ],
+      'd-mukene-greens-broth': [
+        { id: 'mukene', qty: 80 }, { id: 'leafy_greens', qty: 1 }, { id: 'tomatoes', qty: 1 }, { id: 'onion', qty: 0.5 }, { id: 'salt' }
+      ],
+      'd-beef-cabbage-peppers': [
+        { id: 'lean_beef', qty: 150 }, { id: 'cabbage', qty: 0.25 }, { id: 'bell_pepper', qty: 1 }, { id: 'cooking_oil', qty: 5 }, { id: 'salt' }
+      ],
+      'd-egg-omelet-cucumber': [
+        { id: 'eggs', qty: 3 }, { id: 'cucumber', qty: 1 }, { id: 'tomatoes', qty: 1 }, { id: 'spinach', qty: 0.5 }, { id: 'onion', qty: 0.5 }, { id: 'cooking_oil', qty: 5 }, { id: 'salt' }
+      ],
+      's-boiled-eggs': [{ id: 'eggs', qty: 2 }, { id: 'salt' }],
+      's-avocado-lemon': [{ id: 'avocado', qty: 0.5 }, { id: 'lemon', qty: 1 }],
+      's-soda-juice': [{ id: 'sugary_drink', qty: 1 }]
+    };
+
     const HOME_WORKOUTS = [
       { title: 'Home Full Body A (35 min · ~220 kcal)', kcal: 220, desc: 'Chair/Goblet Squats, Floor Press or Incline Push-Ups, One-Arm Dumbbell/Jerrycan Rows, Glute Bridges, Seated Press.' },
       { title: 'Home Posterior & Core B (35 min · ~210 kcal)', kcal: 210, desc: 'Dumbbell/Backpack RDLs, Assisted Lunges, Bent-Over Rows, Incline Push-Ups, Calf Raises, Incline Plank.' },
@@ -846,6 +960,7 @@
         dayClosures: {}, // { "YYYY-MM-DD": { closedAt } } — user wrapped this day
         dayNotes: {},    // { "YYYY-MM-DD": "prep note" } — written the night before
         carryoverDismissed: null,
+        shoppingChecks: {}, // { "Monday-ISO-date": { ingredientId: true } }
         bestStreak: 0
       };
     }
@@ -1013,6 +1128,22 @@
       }
       const carryoverDismissed = isValidISODate(raw.carryoverDismissed) ? raw.carryoverDismissed : null;
 
+      const shoppingChecks = {};
+      if (raw.shoppingChecks && typeof raw.shoppingChecks === 'object' && !Array.isArray(raw.shoppingChecks)) {
+        const earliestShoppingWeek = shiftISO(today, -56);
+        Object.keys(raw.shoppingChecks).forEach(week => {
+          if (!isValidISODate(week) || week < earliestShoppingWeek || week > today) return;
+          const source = raw.shoppingChecks[week];
+          if (!source || typeof source !== 'object' || Array.isArray(source)) return;
+          const clean = {};
+          Object.keys(source).forEach(id => {
+            const info = INGREDIENT_INFO[id];
+            if (source[id] === true && info && info.shop !== false) clean[id] = true;
+          });
+          if (Object.keys(clean).length) shoppingChecks[week] = clean;
+        });
+      }
+
       const pathAliases = { loss21: 'steady21', fast168: 'daylight', highpro: 'protein-anchor', keto: 'low-carb', vitality: 'balance' };
       const activeId = pathAliases[raw.activeProgramId] || raw.activeProgramId;
       const out = {
@@ -1021,7 +1152,7 @@
         activeProgramId: PROGRAMS.some(x => x.id === activeId) ? activeId : 'reset14',
         diaryDate: isValidISODate(raw.diaryDate) && raw.diaryDate <= today ? raw.diaryDate : today,
         meals, mealPlan, burned, water, habits, weights,
-        dayClosures, dayNotes, carryoverDismissed,
+        dayClosures, dayNotes, carryoverDismissed, shoppingChecks,
         bestStreak: Math.max(0, Math.round(finiteNum(raw.bestStreak, 0, 100000) ?? 0))
       };
       return out;
@@ -1464,7 +1595,7 @@
       dates.forEach(date => { state.mealPlan[date] = {}; });
       dates.forEach(date => calibrateMealPlanForDate(date));
       saveState(); renderAll();
-      toast('7-day suggestions rebuilt from your targets.');
+      toast('7-day meal plan rebuilt from your targets.');
     }
     function swapPlannedMeal(date, slotKey) {
       const oldEntry = state.mealPlan && state.mealPlan[date] && state.mealPlan[date][slotKey];
@@ -1665,6 +1796,142 @@
       </div>`;
     }
 
+    function shoppingWeekStart() {
+      const d = new Date(todayISO() + 'T12:00:00Z');
+      const shift = (d.getUTCDay() + 6) % 7;
+      d.setUTCDate(d.getUTCDate() - shift);
+      return d.toISOString().slice(0, 10);
+    }
+    function getShoppingChecks() {
+      const key = shoppingWeekStart();
+      return state.shoppingChecks && state.shoppingChecks[key] ? state.shoppingChecks[key] : {};
+    }
+    function formatIngredientQuantity(qty, info) {
+      if (info.toTaste) return 'to taste';
+      const n = Number(qty) || 0;
+      const glyphs = { 0.25: '¼', 0.5: '½', 0.75: '¾', 1.5: '1½', 2.5: '2½' };
+      const quantity = glyphs[n] || (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
+      return `${quantity} ${n <= 1 ? info.unitSingular : info.unitPlural}`;
+    }
+    function recipeIngredientRows(recipeId) {
+      return (RECIPE_INGREDIENTS[recipeId] || []).map(ing => {
+        const info = INGREDIENT_INFO[ing.id];
+        if (!info) return '';
+        const amount = formatIngredientQuantity(ing.qty == null ? 0 : ing.qty, info);
+        return `<li><span class="ingredient-name">${escapeHTML(info.name)}</span><span class="ingredient-amount">${escapeHTML(amount)}</span></li>`;
+      }).join('');
+    }
+    function recipeIngredientsDetails(recipe) {
+      const rows = recipeIngredientRows(recipe.recipeId);
+      if (!rows) return '';
+      const count = (RECIPE_INGREDIENTS[recipe.recipeId] || []).length;
+      return `<details class="ingredient-details"><summary>Ingredients <span class="ingredient-count">${count}</span></summary><ul class="ingredient-list">${rows}</ul></details>`;
+    }
+    function shoppingDateRangeLabel() {
+      const dates = planWindowDates();
+      const fmt = date => new Date(date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+      return `${fmt(dates[0])} – ${fmt(dates[dates.length - 1])}`;
+    }
+    function buildShoppingList() {
+      const totals = new Map();
+      let mealCount = 0;
+      const dates = planWindowDates();
+      dates.forEach(date => {
+        MEAL_SLOTS.forEach(slot => {
+          const meal = getPlanMeal(date, slot.key);
+          if (!meal) return;
+          mealCount++;
+          (RECIPE_INGREDIENTS[meal.recipeId] || []).forEach(ing => {
+            const info = INGREDIENT_INFO[ing.id];
+            if (!info || info.toTaste || info.shop === false || ing.qty == null) return;
+            if (!totals.has(ing.id)) totals.set(ing.id, { ...info, id: ing.id, qty: 0 });
+            totals.get(ing.id).qty += ing.qty * Number(meal.servings || 1);
+          });
+        });
+      });
+      const checks = getShoppingChecks();
+      const groups = SHOPPING_CATEGORIES.map(category => {
+        const items = [...totals.values()].filter(item => item.category === category.id).map(item => {
+          const step = Math.max(1, Number(item.step) || 1);
+          const qty = Math.ceil((item.qty - 1e-6) / step) * step;
+          return { id: item.id, name: item.name, qty, amount: formatIngredientQuantity(qty, item), checked: checks[item.id] === true };
+        }).sort((a, b) => a.name.localeCompare(b.name));
+        return { ...category, items };
+      }).filter(group => group.items.length);
+      const itemCount = groups.reduce((sum, group) => sum + group.items.length, 0);
+      const checkedCount = groups.reduce((sum, group) => sum + group.items.filter(item => item.checked).length, 0);
+      return { groups, mealCount, itemCount, checkedCount, daysPlanned: dates.filter(date => MEAL_SLOTS.some(slot => getPlanMeal(date, slot.key))).length };
+    }
+    function renderShoppingList() {
+      const body = document.getElementById('shoppingBody');
+      if (!body) return;
+      const list = buildShoppingList();
+      if (!list.mealCount) {
+        body.innerHTML = `<p class="muted">No meals are planned yet. Build a 7-day meal plan first, then come back — the shopping list will assemble itself from the ingredients.</p><button class="btn btn-primary" style="width:100%;" onclick="closeModal('shoppingModal'); switchTab('plan');">🗓️ Open the meal plan</button>`;
+        return;
+      }
+      const remaining = Math.max(0, list.itemCount - list.checkedCount);
+      const groups = list.groups.map(group => `
+        <section class="shopping-group">
+          <h3>${group.icon} ${escapeHTML(group.label)}</h3>
+          <div class="shopping-items">${group.items.map(item => `
+            <label class="shopping-item ${item.checked ? 'checked' : ''}">
+              <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingItem('${item.id}', this.checked, this)">
+              <span class="shopping-name">${escapeHTML(item.name)}</span>
+              <span class="shopping-amount">${escapeHTML(item.amount)}</span>
+            </label>`).join('')}</div>
+        </section>`).join('');
+      body.innerHTML = `
+        <p class="muted" style="margin-top:0;">Built from the current 7-day meal plan · ${escapeHTML(shoppingDateRangeLabel())}. Tick what you already have or as you shop. Ticks save for this week.</p>
+        <div class="shopping-summary"><strong>${list.itemCount}</strong> items for <strong>${list.mealCount}</strong> planned meals<span id="shoppingProgress"> · ${list.checkedCount} checked · ${remaining} to buy</span></div>
+        <div class="shopping-groups">${groups}</div>
+        <div class="shopping-actions">
+          <button class="btn btn-primary" onclick="copyShoppingList()">📋 Copy for WhatsApp</button>
+          <button class="btn btn-outline" onclick="clearShoppingChecks()">Clear ticks</button>
+        </div>
+        <p class="muted" style="font-size:0.7rem; margin:8px 0 0;">Quantities are rounded up to practical shopping units. Checked items are left off the WhatsApp copy.</p>`;
+    }
+    function openShoppingList() {
+      renderShoppingList();
+      openModal('shoppingModal');
+    }
+    function toggleShoppingItem(id, checked, el) {
+      if (!INGREDIENT_INFO[id] || INGREDIENT_INFO[id].shop === false) return;
+      if (!state.shoppingChecks) state.shoppingChecks = {};
+      const week = shoppingWeekStart();
+      if (!state.shoppingChecks[week]) state.shoppingChecks[week] = {};
+      if (checked) state.shoppingChecks[week][id] = true; else delete state.shoppingChecks[week][id];
+      saveState();
+      const row = el && el.closest ? el.closest('.shopping-item') : null;
+      if (row) row.classList.toggle('checked', checked);
+      const list = buildShoppingList();
+      const progress = document.getElementById('shoppingProgress');
+      if (progress) progress.textContent = ` · ${list.checkedCount} checked · ${Math.max(0, list.itemCount - list.checkedCount)} to buy`;
+    }
+    function clearShoppingChecks() {
+      if (!state.shoppingChecks) return;
+      delete state.shoppingChecks[shoppingWeekStart()];
+      saveState(); renderShoppingList(); toast('Shopping ticks cleared.');
+    }
+    function copyShoppingList() {
+      const list = buildShoppingList();
+      const remainingGroups = list.groups.map(group => ({ ...group, items: group.items.filter(item => !item.checked) })).filter(group => group.items.length);
+      if (!remainingGroups.length) { toast('Everything is checked off — nothing left to copy.'); return; }
+      const lines = ['🛒 Metabolic Quest — weekly shopping list', `Week of ${shoppingDateRangeLabel()}`, ''];
+      remainingGroups.forEach(group => {
+        lines.push(`${group.icon} ${group.label.toUpperCase()}`);
+        group.items.forEach(item => lines.push(`• ${item.amount} — ${item.name}`));
+        lines.push('');
+      });
+      lines.push('From my current 7-day meal plan.');
+      const text = lines.join('\n');
+      navigator.clipboard.writeText(text).then(() => toast('Shopping list copied for WhatsApp.')).catch(() => toast('Clipboard was blocked. Allow clipboard access and try again.'));
+    }
+    function buildWeekPlanFromRecipes() {
+      generateWeekPlan();
+      switchTab('plan');
+    }
+
     function computeMomentum() {
       // Last 7 days, scaled to a 100-point weekly momentum reading.
       const targets = computeTargets();
@@ -1861,7 +2128,7 @@
           : 'No suggestions yet. Build a 7-day plan and keep, swap or replace any meal.';
       }
       if (!anyPlan) {
-        holder.innerHTML = `<div class="card plan-empty"><strong>No meal suggestions yet.</strong><div class="muted">Tap “Rebuild 7-day suggestions” above to fill breakfast, lunch, dinner and a snack for each day. Nothing is logged automatically.</div></div>`;
+        holder.innerHTML = `<div class="card plan-empty"><strong>No meal suggestions yet.</strong><div class="muted">Tap “Rebuild 7-day meal plan” above to fill breakfast, lunch, dinner and a snack for each day. Nothing is logged automatically.</div></div>`;
         return;
       }
       holder.innerHTML = dates.map(date => {
@@ -1999,6 +2266,7 @@
           <div>
             <div style="font-weight:800; font-size:0.9rem;">${escapeHTML(r.name)}</div>
             <div class="muted" style="font-size:0.78rem;">${r.slot} · ${r.cal} kcal (P:${r.pro}g C:${r.carb}g F:${r.fat}g)</div>
+            ${recipeIngredientsDetails(r)}
           </div>
           <button class="btn btn-primary btn-sm" onclick="logRecipe(${RECIPES.indexOf(r)})">+ Log</button>
         </div>
