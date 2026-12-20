@@ -1,19 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f766e"/>
-      <stop offset="100%" stop-color="#042f2e"/>
+      <stop offset="0%" stop-color="#0b2e27"/>
+      <stop offset="100%" stop-color="#051915"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fde047"/>
-      <stop offset="100%" stop-color="#f59e0b"/>
+    <linearGradient id="em" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#16a34a"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="256" cy="256" r="184" fill="none" stroke="#14b8a6" stroke-width="10" stroke-dasharray="18 14" opacity="0.55"/>
-  <path d="M136 340 C176 280, 210 295, 256 235 C296 182, 332 195, 376 148" fill="none" stroke="url(#gold)" stroke-width="22" stroke-linecap="round"/>
-  <circle cx="136" cy="340" r="18" fill="#5eead4"/>
-  <circle cx="256" cy="235" r="18" fill="#5eead4"/>
-  <polygon points="376,104 390,136 424,140 398,162 406,196 376,178 346,196 354,162 328,140 362,136" fill="url(#gold)"/>
-  <text x="256" y="428" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="44" fill="#f0fdfa" letter-spacing="4">M·QUEST</text>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#14532d" stroke-width="26"/>
+  <path d="M 137 375 A 168 168 0 1 1 375 375" fill="none" stroke="url(#em)" stroke-width="26" stroke-linecap="round"/>
+  <polygon points="256,162 326,256 256,350 186,256" fill="url(#em)"/>
+  <text x="256" y="452" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="38" fill="#dcfce7" letter-spacing="4">M·QUEST</text>
 </svg>
