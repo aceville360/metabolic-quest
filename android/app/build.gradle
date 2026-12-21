@@ -10,8 +10,8 @@ android {
         applicationId 'com.aceville.metabolicquest'
         minSdk 26
         targetSdk 35
-        versionCode 508
-        versionName '5.8.0'
+        versionCode 509
+        versionName '5.9.0'
     }
 
     buildTypes {
@@ -29,6 +29,9 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.18.0'
+    implementation 'androidx.health.connect:connect-client:1.1.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+    implementation 'androidx.activity:activity:1.13.1'
 }
 
 // Keep the single source of truth for the PWA at the repository root. Every Android

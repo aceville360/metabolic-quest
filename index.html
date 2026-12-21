@@ -280,12 +280,12 @@
     .nav-item.active span { transform: translateY(-1px); }
 
     .tab-panel { display: none; }
-    .tab-panel.active { display: block; animation: tabEnter 0.22s ease-out; }
+    .tab-panel.active { display: block; animation: tabEnter 0.15s ease-out; }
     @keyframes tabEnter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 
     /* Quest Walker — a gentle companion in the navigation */
     .nav-walker-rail { position: absolute; top: 12px; left: 30px; right: 30px; height: 1px; pointer-events: none; background: repeating-linear-gradient(to right, rgba(148,163,184,0.28) 0 3px, transparent 3px 7px); }
-    .nav-walker { position: absolute; top: 0; left: 0; width: 24px; height: 25px; border: 0; padding: 0; background: transparent; display: grid; place-items: center; cursor: pointer; z-index: 2; --walker-idle: 1.65s; transition: transform 0.6s cubic-bezier(0.22, 0.7, 0.28, 1); will-change: transform; }
+    .nav-walker { position: absolute; top: 0; left: 0; width: 24px; height: 25px; border: 0; padding: 0; background: transparent; display: grid; place-items: center; cursor: pointer; z-index: 2; --walker-idle: 1.65s; transition: transform 0.38s cubic-bezier(0.22, 0.7, 0.28, 1); will-change: transform; }
     .nav-walker:focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; border-radius: 8px; }
     .nav-walker .walker-art { width: 20px; height: 25px; }
     .nav-walker[hidden], .nav-walker-rail[hidden] { display: none; }
@@ -306,11 +306,11 @@
     .nav-walker .walker-leg-right, .journey-walker .walker-leg-right { animation: walkerIdleRight var(--walker-idle, 1.65s) ease-in-out infinite; }
     .nav-walker .walker-arm-left, .journey-walker .walker-arm-left { animation: walkerIdleArmLeft var(--walker-idle, 1.65s) ease-in-out infinite; }
     .nav-walker .walker-arm-right, .journey-walker .walker-arm-right { animation: walkerIdleArmRight var(--walker-idle, 1.65s) ease-in-out infinite; }
-    .nav-walker.walking .walker-figure, .journey-walker.walking .walker-figure { animation: walkerRunBob 0.28s ease-in-out infinite; }
-    .nav-walker.walking .walker-leg-left, .journey-walker.walking .walker-leg-left { animation: walkerRunLeft 0.28s ease-in-out infinite; }
-    .nav-walker.walking .walker-leg-right, .journey-walker.walking .walker-leg-right { animation: walkerRunRight 0.28s ease-in-out infinite; }
-    .nav-walker.walking .walker-arm-left, .journey-walker.walking .walker-arm-left { animation: walkerRunArmLeft 0.28s ease-in-out infinite; }
-    .nav-walker.walking .walker-arm-right, .journey-walker.walking .walker-arm-right { animation: walkerRunArmRight 0.28s ease-in-out infinite; }
+    .nav-walker.walking .walker-figure, .journey-walker.walking .walker-figure { animation: walkerRunBob 0.18s ease-in-out infinite; }
+    .nav-walker.walking .walker-leg-left, .journey-walker.walking .walker-leg-left { animation: walkerRunLeft 0.18s ease-in-out infinite; }
+    .nav-walker.walking .walker-leg-right, .journey-walker.walking .walker-leg-right { animation: walkerRunRight 0.18s ease-in-out infinite; }
+    .nav-walker.walking .walker-arm-left, .journey-walker.walking .walker-arm-left { animation: walkerRunArmLeft 0.18s ease-in-out infinite; }
+    .nav-walker.walking .walker-arm-right, .journey-walker.walking .walker-arm-right { animation: walkerRunArmRight 0.18s ease-in-out infinite; }
     @keyframes walkerIdleBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
     @keyframes walkerIdleLeft { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
     @keyframes walkerIdleRight { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(-6deg); } }
@@ -374,6 +374,23 @@
     .shopping-actions .btn { flex: 1 1 140px; }
     #shoppingProgress { color: var(--muted); }
 
+    /* Phone health (native Health Connect) */
+    .health-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .health-kicker { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.5px; color: #4ade80; }
+    .health-head h3 { margin: 3px 0 0; font-size: 1rem; }
+    .health-pill { font-size: 0.68rem; font-weight: 800; color: var(--muted); border: 1px solid var(--border); background: var(--surface-2); padding: 3px 9px; border-radius: 999px; }
+    .health-pill.connected { color: #bbf7d0; border-color: rgba(74,222,128,0.25); background: rgba(34,197,94,0.12); }
+    .health-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .health-metric { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+    .health-val { font-size: 1.42rem; line-height: 1.15; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .health-lbl { margin-top: 3px; color: var(--muted); font-size: 0.72rem; font-weight: 700; }
+    .health-sub { margin-top: 2px; color: var(--muted); font-size: 0.68rem; }
+    .health-meta { margin-top: 8px; color: var(--muted); font-size: 0.72rem; line-height: 1.4; }
+    .health-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .health-actions .btn:disabled { opacity: 0.55; cursor: wait; }
+    .health-error { margin: 8px 0 0; color: #fca5a5; font-size: 0.76rem; }
+    .health-privacy { margin: 8px 0 0; color: var(--muted); font-size: 0.68rem; line-height: 1.4; }
+
     /* Toast */
     .toast {
       position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
@@ -409,7 +426,7 @@
       <div class="brand-logo">🌿</div>
       <div>
         <div class="brand-name" id="topBrandName">Metabolic Quest</div>
-        <div class="muted" style="font-size:0.72rem;" id="topPlanBadge">14-Day Metabolic Reset</div>
+        <div class="muted" style="font-size:0.72rem;" id="topPlanBadge">Focus path · Reset Kickstart</div>
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:8px;">
@@ -517,6 +534,8 @@
         </div>
       </div>
 
+      <div id="healthSyncCard"></div>
+
       <!-- Daily habits -->
       <div class="card">
         <h3>⚡ Daily Habits (Feeds Your Weekly Momentum)</h3>
@@ -586,7 +605,7 @@
     <section id="tab-programs" class="tab-panel">
       <div class="card">
         <h2>🧭 Choose Your Focus Path</h2>
-        <p class="muted">Tap any path to see its macro mix and small daily steps. Your calorie and macro targets update when you choose one.</p>
+        <p class="muted">A path is a focus for this season — not an expiry date. After its 14- or 21-day block, keep your diary, plan and Quest Walker going. Repeat the path or switch whenever it fits.</p>
       </div>
       <div class="prog-grid" id="programsGrid"></div>
     </section>
@@ -809,12 +828,12 @@
 
     const PROGRAMS = [
       {
-        id: 'reset14', tag: 'FOUNDATION', title: '14-Day Metabolic Reset', sub: 'A two-week foundation for steadier habits',
+        id: 'reset14', tag: '2-WEEK KICKSTART', title: '14-Day Reset Kickstart', shortTitle: 'Reset Kickstart', sub: 'A two-week kickstart for steadier habits — then keep going',
         color: '#09352f', carbsPct: 25, proPct: 35, fatPct: 40,
         dos: ['Step outside for 10–15 minutes of morning light', 'Choose water or plain tea instead of sugary drinks', 'Build meals around vegetables and protein first', 'Take a 10-minute easy walk after meals and finish eating 3 hours before bed']
       },
       {
-        id: 'steady21', tag: 'STEADY LOSS', title: '21-Day Steady Pace', sub: 'Three weeks of balanced meals at a realistic pace',
+        id: 'steady21', tag: 'STEADY LOSS', title: '21-Day Steady Pace', shortTitle: 'Steady Pace', sub: 'Three weeks of balanced meals — a path, not a deadline',
         color: '#124238', carbsPct: 45, proPct: 25, fatPct: 30,
         dos: ['Plan your meals for the week ahead', 'Prep eggs, beans and greens in advance', 'Log every meal and drink in the Diary', 'Aim consistently for your daily target and add gentle walks']
       },
@@ -980,6 +999,7 @@
         dayNotes: {},    // { "YYYY-MM-DD": "prep note" } — written the night before
         carryoverDismissed: null,
         shoppingChecks: {}, // { "Monday-ISO-date": { ingredientId: true } }
+        health: {}, // { "YYYY-MM-DD": { steps, sleepMinutes, sleepStart, sleepEnd, syncedAt, sleepAwarded } }
         bestStreak: 0
       };
     }
@@ -1163,6 +1183,29 @@
         });
       }
 
+      const health = {};
+      if (raw.health && typeof raw.health === 'object' && !Array.isArray(raw.health)) {
+        const earliestHealth = shiftISO(today, -30);
+        Object.keys(raw.health).forEach(date => {
+          if (!isValidISODate(date) || date < earliestHealth || date > today) return;
+          const source = raw.health[date];
+          if (!source || typeof source !== 'object' || Array.isArray(source)) return;
+          const clean = {};
+          const steps = finiteNum(source.steps, 0, 500000);
+          if (steps !== null) clean.steps = Math.round(steps);
+          const sleepMinutes = finiteNum(source.sleepMinutes, 0, 1440);
+          if (sleepMinutes !== null) clean.sleepMinutes = Math.round(sleepMinutes);
+          const sleepStart = finiteNum(source.sleepStart, 0, 9000000000000000);
+          if (sleepStart !== null) clean.sleepStart = Math.round(sleepStart);
+          const sleepEnd = finiteNum(source.sleepEnd, 0, 9000000000000000);
+          if (sleepEnd !== null) clean.sleepEnd = Math.round(sleepEnd);
+          const syncedAt = finiteNum(source.syncedAt, 0, 9000000000000000);
+          if (syncedAt !== null) clean.syncedAt = Math.round(syncedAt);
+          if (source.sleepAwarded === true) clean.sleepAwarded = true;
+          if (Object.keys(clean).length) health[date] = clean;
+        });
+      }
+
       const pathAliases = { loss21: 'steady21', fast168: 'daylight', highpro: 'protein-anchor', keto: 'low-carb', vitality: 'balance' };
       const activeId = pathAliases[raw.activeProgramId] || raw.activeProgramId;
       const out = {
@@ -1171,7 +1214,7 @@
         activeProgramId: PROGRAMS.some(x => x.id === activeId) ? activeId : 'reset14',
         diaryDate: isValidISODate(raw.diaryDate) && raw.diaryDate <= today ? raw.diaryDate : today,
         meals, mealPlan, burned, water, habits, weights,
-        dayClosures, dayNotes, carryoverDismissed, shoppingChecks,
+        dayClosures, dayNotes, carryoverDismissed, shoppingChecks, health,
         bestStreak: Math.max(0, Math.round(finiteNum(raw.bestStreak, 0, 100000) ?? 0))
       };
       return out;
@@ -1282,6 +1325,7 @@
 
     let migratedFromLegacy = false;
     let state = loadState();
+    let lastSeenToday = todayISO();
     let planOpenDate = null;
     let wrapDate = null;
     let lastWalkerProgress = null;
@@ -1441,7 +1485,7 @@
       const targets = [document.getElementById('navWalker'), document.querySelector('.journey-walker')].filter(Boolean);
       targets.forEach(el => { el.classList.remove('walking'); void el.offsetWidth; el.classList.add('walking'); });
       clearTimeout(walkerPulseTimer);
-      walkerPulseTimer = setTimeout(() => targets.forEach(el => el.classList.remove('walking')), 720);
+      walkerPulseTimer = setTimeout(() => targets.forEach(el => el.classList.remove('walking')), 520);
     }
     function positionNavWalker(animate) {
       const nav = document.querySelector('.bottom-nav');
@@ -1452,14 +1496,141 @@
       const activeRect = active.getBoundingClientRect();
       const x = Math.round(activeRect.left - navRect.left + activeRect.width / 2 - walker.offsetWidth / 2);
       if (!animate) {
+        const next = `translateX(${x}px)`;
+        if (walker.style.transform === next) return;
         const prev = walker.style.transition;
         walker.style.transition = 'none';
-        walker.style.transform = `translateX(${x}px)`;
+        walker.style.transform = next;
         requestAnimationFrame(() => { walker.style.transition = prev; });
       } else {
         walker.style.transform = `translateX(${x}px)`;
         pulseWalker();
       }
+    }
+
+    function rollDiaryForwardIfNewDay() {
+      const nowDay = todayISO();
+      if (nowDay === lastSeenToday) return false;
+      const wasViewingToday = state.diaryDate === lastSeenToday;
+      lastSeenToday = nowDay;
+      if (!wasViewingToday || state.diaryDate >= nowDay) return false;
+      state.diaryDate = nowDay;
+      saveState();
+      if (state.initialized) ensureMealPlanWindow();
+      renderAll();
+      return true;
+    }
+
+    function getAndroidHealthState() {
+      if (!window.MetabolicAndroidHealth) return null;
+      try { return JSON.parse(window.MetabolicAndroidHealth.getState()); } catch (e) { return null; }
+    }
+    function formatHealthSleep(minutes) {
+      const m = Math.max(0, Math.round(Number(minutes) || 0));
+      const h = Math.floor(m / 60), rs = m % 60;
+      return h ? `${h}h${rs ? ` ${rs}m` : ''}` : `${rs}m`;
+    }
+    function formatHealthClock(ms) {
+      return new Date(Number(ms)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    }
+    function applyAndroidHealthSnapshot(data) {
+      if (!data || !isValidISODate(data.date) || data.date > todayISO()) return;
+      const date = data.date;
+      const previous = state.health[date] || {};
+      const next = Object.assign({}, previous);
+      const steps = finiteNum(data.steps, 0, 500000);
+      if (steps !== null) next.steps = Math.round(steps);
+      else if (Object.prototype.hasOwnProperty.call(data, 'steps')) delete next.steps;
+      const sleepMinutes = finiteNum(data.sleepMinutes, 0, 1440);
+      if (sleepMinutes !== null) next.sleepMinutes = Math.round(sleepMinutes);
+      else if (Object.prototype.hasOwnProperty.call(data, 'sleepMinutes')) {
+        delete next.sleepMinutes; delete next.sleepStart; delete next.sleepEnd;
+      }
+      const sleepStart = finiteNum(data.sleepStart, 0, 9000000000000000);
+      if (sleepStart !== null) next.sleepStart = Math.round(sleepStart);
+      const sleepEnd = finiteNum(data.sleepEnd, 0, 9000000000000000);
+      if (sleepEnd !== null) next.sleepEnd = Math.round(sleepEnd);
+      const syncedAt = finiteNum(data.syncedAt, 0, 9000000000000000);
+      if (syncedAt !== null) next.syncedAt = Math.round(syncedAt);
+      if (next.sleepMinutes >= 420 && next.sleepAwarded !== true) {
+        next.sleepAwarded = true;
+        if (!state.habits[date]) state.habits[date] = {};
+        state.habits[date].sleep = true;
+      }
+      state.health[date] = next;
+      saveState();
+    }
+    window.mqAndroidHealthUpdate = function (raw) {
+      try {
+        const payload = JSON.parse(raw);
+        if (payload.data) applyAndroidHealthSnapshot(payload.data);
+        renderAll();
+      } catch (e) {}
+    };
+    function connectAndroidHealth() {
+      if (!window.MetabolicAndroidHealth) return;
+      try { window.MetabolicAndroidHealth.requestAccess(); } catch (e) { toast('Could not open Health Connect.'); }
+    }
+    function syncAndroidHealth() {
+      if (!window.MetabolicAndroidHealth) return;
+      try { window.MetabolicAndroidHealth.syncNow(); } catch (e) { toast('Could not sync Health Connect.'); }
+    }
+    function openAndroidHealthSettings() {
+      if (!window.MetabolicAndroidHealth) return;
+      try { window.MetabolicAndroidHealth.openSettings(); } catch (e) { toast('Could not open Health Connect settings.'); }
+    }
+    function renderHealthSyncCard(dt) {
+      const holder = document.getElementById('healthSyncCard');
+      if (!holder) return;
+      const bridge = window.MetabolicAndroidHealth;
+      const day = state.health ? state.health[dt] : null;
+      if (!bridge) { holder.innerHTML = ''; return; }
+      if (dt !== todayISO() && !day) { holder.innerHTML = ''; return; }
+      const st = getAndroidHealthState() || {};
+      const availability = st.availability || 'checking';
+      const granted = st.granted === true;
+      const busy = st.busy === true;
+      const hasData = !!day && (day.steps != null || day.sleepMinutes != null);
+      const pillText = availability === 'available' ? (granted ? 'Connected' : 'Not connected') : availability === 'update_required' ? 'Update needed' : availability === 'unavailable' ? 'Unavailable' : 'Checking';
+      const pillClass = granted && availability === 'available' ? ' connected' : '';
+      let body = '';
+      let actions = '';
+      if (availability === 'checking' || !st.availability) {
+        body = `<p class="muted" style="margin:8px 0 0;">Checking Health Connect…</p>`;
+      } else if (availability === 'unavailable') {
+        body = `<p class="muted" style="margin:8px 0 0;">Health Connect isn’t available on this phone. Steps and sleep sync will appear here when it is.</p>`;
+      } else if (availability === 'update_required') {
+        body = `<p class="muted" style="margin:8px 0 0;">Health Connect needs an update before it can share steps and sleep with this app.</p>`;
+        actions = `<button class="btn btn-outline btn-sm" onclick="openAndroidHealthSettings()">Open Health settings</button>`;
+      } else if (st.checked !== true) {
+        body = `<p class="muted" style="margin:8px 0 0;">Checking Health Connect…</p>`;
+      } else if (!granted) {
+        body = `<p class="muted" style="margin:8px 0 0;">Connect Health Connect to bring today’s steps and last night’s sleep into your diary. Read-only — Metabolic Quest never writes to Health Connect.</p>`;
+        actions = `<button class="btn btn-primary btn-sm" onclick="connectAndroidHealth()">📲 Connect steps &amp; sleep</button><button class="btn btn-outline btn-sm" onclick="openAndroidHealthSettings()">Settings</button>`;
+      } else if (!hasData) {
+        body = `<p class="muted" style="margin:8px 0 0;">Connected. No steps or sleep sessions have been shared with Health Connect yet. Once your watch or health app writes them, they’ll appear here after a sync.</p>`;
+        actions = `<button class="btn btn-primary btn-sm" onclick="syncAndroidHealth()" ${busy ? 'disabled' : ''}>${busy ? 'Syncing…' : '🔄 Sync now'}</button><button class="btn btn-outline btn-sm" onclick="openAndroidHealthSettings()">Health settings</button>`;
+      } else {
+        const sleepWindow = day.sleepStart && day.sleepEnd ? `${formatHealthClock(day.sleepStart)} – ${formatHealthClock(day.sleepEnd)}` : '';
+        const stepsValue = day.steps != null ? Number(day.steps).toLocaleString() : '—';
+        const sleepValue = day.sleepMinutes != null ? formatHealthSleep(day.sleepMinutes) : '—';
+        body = `<div class="health-metrics">
+          <div class="health-metric"><div class="health-val">${stepsValue}</div><div class="health-lbl">👣 steps today</div></div>
+          <div class="health-metric"><div class="health-val">${sleepValue}</div><div class="health-lbl">😴 last night’s sleep</div>${sleepWindow ? `<div class="health-sub">${escapeHTML(sleepWindow)}</div>` : ''}</div>
+        </div>
+        <div class="health-meta">${day.syncedAt ? `Synced ${formatHealthClock(day.syncedAt)} · ` : ''}${day.sleepMinutes >= 420 ? '7+ hours sleep counted toward today’s sleep habit · ' : ''}Read-only from Health Connect.</div>`;
+        actions = `<button class="btn btn-primary btn-sm" onclick="syncAndroidHealth()" ${busy ? 'disabled' : ''}>${busy ? 'Syncing…' : '🔄 Sync now'}</button><button class="btn btn-outline btn-sm" onclick="openAndroidHealthSettings()">Health settings</button>`;
+      }
+      if (st.error) body += `<p class="health-error">${escapeHTML(st.error)}</p>`;
+      holder.innerHTML = `<div class="card health-card">
+        <div class="health-head">
+          <div><div class="health-kicker">📲 PHONE HEALTH · HEALTH CONNECT</div><h3>Steps &amp; sleep</h3></div>
+          <span class="health-pill${pillClass}">${pillText}</span>
+        </div>
+        ${body}
+        ${actions ? `<div class="health-actions">${actions}</div>` : ''}
+        <p class="health-privacy">Read-only. Your health data stays on this phone and is never uploaded.</p>
+      </div>`;
     }
 
     function getDaySummary(iso) {
@@ -1962,7 +2133,8 @@
         const hCount = DAILY_HABITS.filter(h => hMap[h.id]).length;
         const m = getDaySummary(dt);
         const burned = Number(state.burned[dt] || 0);
-        if (hCount > 0 || m.cal > 0 || burned > 0) activeDays++;
+        const healthDay = (state.health && state.health[dt]) || {};
+        if (hCount > 0 || m.cal > 0 || burned > 0 || Number(healthDay.steps) > 0) activeDays++;
         let dayPts = (hCount / 7) * 12;
         if (m.pro >= targets.proG * 0.75) dayPts += 5;
         if (m.cal > 0 && m.cal <= targets.kcalGoal + 150) dayPts += 4.5;
@@ -1995,7 +2167,7 @@
     function renderAll() {
       const t = computeTargets();
       document.getElementById('topBrandName').textContent = `${state.profile.name}'s Quest`;
-      document.getElementById('topPlanBadge').textContent = t.prog.title;
+      document.getElementById('topPlanBadge').textContent = `Focus path · ${t.prog.shortTitle || t.prog.title}`;
 
       renderDiary(t);
       renderMealPlanTab();
@@ -2113,7 +2285,8 @@
         planLink.innerHTML = `<button class="btn btn-outline btn-sm" onclick="switchTab('plan')">${hasPlan ? '🗓️ Meal plan ready · Open plan' : '🗓️ Plan ahead'}</button>${hasPlan ? '' : ' <span class="muted" style="font-size:0.74rem;">Suggest meals for the week — you decide whether to follow them.</span>'}`;
       }
 
-      document.getElementById('activitySummary').textContent = `${burned} kcal burned today`;
+      const healthDay = state.health[dt] || {};
+      document.getElementById('activitySummary').textContent = `${healthDay.steps != null ? Number(healthDay.steps).toLocaleString() + ' steps · ' : ''}${burned} kcal burned ${isToday ? 'today' : 'on this day'}`;
       document.getElementById('waterCountLbl').textContent = `${Number(state.water[dt] || 0)} / 8 glasses`;
 
       // Habits
@@ -2125,6 +2298,7 @@
 
       renderDayCarryover(dt);
       renderDayWrapCard(dt);
+      renderHealthSyncCard(dt);
     }
 
     function planDateDisplay(date) {
@@ -2412,6 +2586,7 @@
           <div style="font-size:1.3rem; font-weight:900; color:#4ade80;">${t.kcalGoal} kcal / day</div>
           <div class="muted" style="margin-top:4px;">CARBS ${p.carbsPct}% · PROTEIN ${p.proPct}% · FAT ${p.fatPct}%</div>
         </div>
+        <p class="muted" style="font-size:0.78rem; margin:0 0 8px;">This is a flexible focus path. Your quest continues after these days — keep going, repeat it, or choose another path.</p>
         <h3 style="margin-bottom:6px;">SMALL STEPS FOR THIS PATH</h3>
         <ul style="padding-left:18px; line-height:1.65; font-size:0.88rem;">
           ${p.dos.map(d => `<li>${d}</li>`).join('')}
@@ -2656,10 +2831,7 @@
       if (state.initialized) positionNavWalker(true);
       if (name === 'plan' && state.initialized && ensureMealPlanWindow()) renderAll();
       // Start a new tab at the top, except when we deliberately focused a plan day.
-      if (!(name === 'plan' && planOpenDate)) {
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-      }
+      if (!(name === 'plan' && planOpenDate)) window.scrollTo(0, 0);
     }
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -2683,8 +2855,13 @@
     function dismissInstall() { document.getElementById('installBanner').classList.remove('show'); }
 
     window.addEventListener('resize', () => positionNavWalker(false));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) rollDiaryForwardIfNewDay(); });
+    window.addEventListener('focus', rollDiaryForwardIfNewDay);
     window.addEventListener('load', () => {
       if ('serviceWorker' in navigator && !IS_NATIVE_ANDROID) navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const loadedDay = todayISO();
+      lastSeenToday = loadedDay;
+      if (state.diaryDate < loadedDay) { state.diaryDate = loadedDay; saveState(); }
       const synced = applyUrlParams();
       if (state.initialized) ensureMealPlanWindow();
       renderAll();

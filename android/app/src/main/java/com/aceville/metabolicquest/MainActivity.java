@@ -1,7 +1,6 @@
 package com.aceville.metabolicquest;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -24,11 +23,18 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.activity.ComponentActivity;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.health.connect.client.PermissionController;
 import androidx.webkit.WebViewAssetLoader;
 
-public class MainActivity extends Activity {
+import java.util.Set;
+
+public class MainActivity extends ComponentActivity {
     private static final String START_URL = "https://appassets.androidplatform.net/index.html?native=android";
     private WebView webView;
+    private AndroidHealthBridge healthBridge;
+    private ActivityResultLauncher<Set<String>> healthPermissionLauncher;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -95,6 +101,14 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                if (healthBridge != null && url != null
+                        && url.startsWith("https://appassets.androidplatform.net/index.html")) {
+                    healthBridge.onPageReady();
+                }
+            }
+
+            @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 // The renderer was killed (usually by memory pressure). Rebuild the
                 // activity instead of letting the whole app crash; localStorage survives.
@@ -136,7 +150,22 @@ public class MainActivity extends Activity {
             }
         });
 
+        healthBridge = new AndroidHealthBridge(this);
+        healthPermissionLauncher = registerForActivityResult(
+                PermissionController.createRequestPermissionResultContract(),
+                granted -> { if (healthBridge != null) healthBridge.onPermissionResult(granted); });
+        webView.addJavascriptInterface(healthBridge, "MetabolicAndroidHealth");
         webView.loadUrl(START_URL);
+    }
+
+    public void runHealthScript(String script) {
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(script, null);
+        });
+    }
+
+    public void requestHealthPermissions(Set<String> permissions) {
+        if (healthPermissionLauncher != null) healthPermissionLauncher.launch(permissions);
     }
 
     private boolean isDebuggable() {
@@ -185,6 +214,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
+        if (healthBridge != null) healthBridge.onResume();
     }
 
     @Override
@@ -195,6 +225,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (healthBridge != null) {
+            healthBridge.dispose();
+            healthBridge = null;
+        }
         if (webView != null) {
             webView.loadUrl("about:blank");
             webView.destroy();
