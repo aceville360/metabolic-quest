@@ -139,6 +139,9 @@ Tested on the installed `stepup` AVD (Android 15 / API 35, arm64, 411dp × 914dp
 A CodeQL workflow at [`../.github/workflows/codeql.yml`](../.github/workflows/codeql.yml) runs
 security-extended JavaScript/TypeScript and Java/Kotlin analysis on pushes, pull requests,
 and a weekly schedule. Findings appear under the repository **Security → Code scanning** tab.
+The 22 December 2026 audit and remediation notes are in [`../SECURITY.md`](../SECURITY.md):
+two alerts were fixed and the one intentional JavaScript-enabled warning was reviewed and
+dismissed; **0 open alerts** remain.
 
 - Diary/profile state is encrypted at rest with AES-GCM. The non-extractable key is held in
   IndexedDB on the same device; legacy plaintext state is encrypted on the first load.
