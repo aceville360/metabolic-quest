@@ -1,16 +1,18 @@
 package com.aceville.metabolicquest
 
 import android.content.Intent
-import android.os.Build
-import android.webkit.JavascriptInterface
+import android.net.Uri
+import android.webkit.WebView
 import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebViewCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,7 +29,7 @@ import java.time.ZoneId
  * Reads only today's steps and last night's sleep from Health Connect and passes a
  * tiny JSON snapshot to the local web app. All processing stays on the device.
  */
-class AndroidHealthBridge(private val activity: MainActivity) {
+class AndroidHealthBridge(private val activity: MainActivity) : WebViewCompat.WebMessageListener {
     private val readPermissions = setOf(
         HealthPermission.getReadPermission(StepsRecord::class),
         HealthPermission.getReadPermission(SleepSessionRecord::class)
@@ -71,11 +73,26 @@ class AndroidHealthBridge(private val activity: MainActivity) {
         activity.runHealthScript(script)
     }
 
-    @JavascriptInterface
-    fun getState(): String = stateJson().toString()
+    /** Only same-origin, top-level messages from the bundled app are accepted. */
+    override fun onPostMessage(
+        view: WebView,
+        message: WebMessageCompat,
+        sourceOrigin: Uri,
+        isMainFrame: Boolean,
+        replyProxy: JavaScriptReplyProxy
+    ) {
+        if (!isMainFrame) return
+        if (sourceOrigin.scheme != "https" || sourceOrigin.host != "appassets.androidplatform.net") return
+        if (message.type != WebMessageCompat.TYPE_STRING) return
+        when (message.data) {
+            "getState" -> activity.runOnUiThread { scheduleRefresh() }
+            "requestAccess" -> requestAccess()
+            "syncNow" -> syncNow()
+            "openSettings" -> openSettings()
+        }
+    }
 
     /** User tapped Connect: show the official Health Connect read-permission sheet. */
-    @JavascriptInterface
     fun requestAccess() {
         activity.runOnUiThread {
             availability = availabilityNow()
@@ -91,12 +108,10 @@ class AndroidHealthBridge(private val activity: MainActivity) {
         }
     }
 
-    @JavascriptInterface
     fun syncNow() {
         activity.runOnUiThread { scheduleRefresh() }
     }
 
-    @JavascriptInterface
     fun openSettings() {
         activity.runOnUiThread {
             try {

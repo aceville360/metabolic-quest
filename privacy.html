@@ -43,7 +43,7 @@
   </div>
 
   <h2>1. Information you enter</h2>
-  <p>Metabolic Quest stores the details you enter on your device, such as your first name, sex used for an energy estimate, height, weight and goal; your meal, water, habit, activity and weight log; your focus path and plan choices; your diary dates; and any notes you add. This information is kept in the app's local storage. We cannot see it.</p>
+  <p>Metabolic Quest stores the details you enter on your device, such as your first name, sex used for an energy estimate, height, weight and goal; your meal, water, habit, activity and weight log; your focus path and plan choices; your diary dates; and any notes you add. This information is kept in an encrypted local archive using AES-GCM, with a non-extractable key held in the browser/app key store on your device. We cannot see it.</p>
 
   <h2>2. Health Connect (Android, optional)</h2>
   <p>On Android, you can optionally let Metabolic Quest read two types of data from Health Connect:</p>
@@ -58,7 +58,7 @@
   <p>The Android app requests the Health Connect read permissions above. It does not request Internet access. Tapping an external link opens it in your browser, where that website's own privacy policy applies. The web version uses your browser's local storage in the same way.</p>
 
   <h2>4. Backups and exports</h2>
-  <p>You can manually copy or download a backup of your app data. That happens only when you choose it. The resulting file, clipboard contents or text is under your control, and its security is your responsibility. Android cloud backup and device-to-device transfer are disabled for this app.</p>
+  <p>You can manually copy or download a backup of your app data. That happens only when you choose it. Manual backups are plain JSON, not encrypted, so store them somewhere private. The resulting file, clipboard contents or text is under your control, and its security is your responsibility. Android cloud backup and device-to-device transfer are disabled for this app.</p>
 
   <h2>5. Sharing and retention</h2>
   <p>We do not provide your information to third parties. We do not use advertising, analytics or account services. Your app data remains on your device until you delete it or uninstall the app. You can clear your data in the app's data/reset control or through Android system settings. Uninstalling removes the app's local data.</p>

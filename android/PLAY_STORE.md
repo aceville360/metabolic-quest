@@ -9,7 +9,7 @@ at submission time.
 | Item | State |
 | --- | --- |
 | App ID | `com.aceville.metabolicquest` |
-| Version | `5.9.1` (version code `510`) |
+| Version | `5.9.2` (version code `511`) |
 | SDK | compile/target **36**, min 26 |
 | Health Connect permissions | `READ_STEPS`, `READ_SLEEP` only |
 | Android network permission | **removed** — the APK has no `INTERNET` permission |
@@ -19,7 +19,7 @@ at submission time.
 | Store copy | [`store/listing.md`](store/listing.md) |
 | Store graphic | [`store/feature-graphic.png`](store/feature-graphic.png) (1024×500) |
 | Store screenshots | [`store/screenshots/`](store/screenshots/) |
-| Test build | `dist/MetabolicQuest-5.9.1-test.apk` (debug-signed; never upload this) |
+| Test build | `dist/MetabolicQuest-5.9.2-test.apk` (debug-signed; never upload this) |
 
 > The current live GitHub Pages site is older and `https://aceville360.github.io/metabolic-quest/privacy.html`
 > returned 404 when checked. Publish `privacy.html` first and verify the URL returns 200 before
@@ -125,8 +125,7 @@ Use the 512×512 [`icon-512.png`](../icon-512.png) as the app icon and upload
 - [ ] App category: **Health & Fitness**. Tags: nutrition, meal planning, habits, fitness.
 - [ ] Developer contact email — enter a monitored address (not currently recorded in repo).
 - [ ] Privacy policy URL — the live policy URL from step 3.
-- [ ] Release notes for 5.9.1 — “Focus paths, faster navigation, optional Health Connect
-  steps and sleep sync, privacy-first local storage.”
+- [ ] Release notes for 5.9.2 — see the ready-to-paste text in `store/listing.md`.
 
 ## 5. Testing and rollout
 

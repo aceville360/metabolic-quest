@@ -6,7 +6,7 @@ Gradle on every build.
 
 - App ID: `com.aceville.metabolicquest`
 - Label: `Metabolic Quest`
-- Version: `5.9.1` (version code 510)
+- Version: `5.9.2` (version code 511)
 - Minimum Android: 8.0 (API 26)
 - Target: Android 16 (API 36)
 
@@ -94,14 +94,14 @@ The app declares only `android.permission.health.READ_STEPS` and
 
 ## Test APK
 
-A debug-signed test build is checked in at `dist/MetabolicQuest-5.9.1-test.apk`.
+A debug-signed test build is checked in at `dist/MetabolicQuest-5.9.2-test.apk`.
 It is for direct Android testing only, not Play Store distribution.
 
 ```text
-SHA-256 8b33fb4a0043551828851259edc5916d187d8f3498e97471622e0a0b1a617687
+SHA-256 68d1a0e98c0481376ffad7020e50e767259a9c178514f1464d533b455e527a61
 ```
 
-Install it with `adb install -r android/dist/MetabolicQuest-5.9.1-test.apk`.
+Install it with `adb install -r android/dist/MetabolicQuest-5.9.2-test.apk`.
 
 The Play upload is a **release AAB**, built with your own upload key and uploaded under
 Play App Signing. See [`PLAY_STORE.md`](PLAY_STORE.md) for the account, signing, Health
@@ -139,3 +139,13 @@ Tested on the installed `stepup` AVD (Android 15 / API 35, arm64, 411dp × 914dp
 A CodeQL workflow at [`../.github/workflows/codeql.yml`](../.github/workflows/codeql.yml) runs
 security-extended JavaScript/TypeScript and Java/Kotlin analysis on pushes, pull requests,
 and a weekly schedule. Findings appear under the repository **Security → Code scanning** tab.
+
+- Diary/profile state is encrypted at rest with AES-GCM. The non-extractable key is held in
+  IndexedDB on the same device; legacy plaintext state is encrypted on the first load.
+  Manual user-exported backups remain plain JSON and are labelled as such in the privacy page.
+- The health bridge uses `WebViewCompat.addWebMessageListener`, limited to the
+  `https://appassets.androidplatform.net` origin and top-level frames. It no longer exposes
+  a broad `addJavascriptInterface` object to page script.
+- WebView file/content access and network loads are disabled. Navigation allows the local
+  asset origin; external links must be `http(s)` and leave to the device browser. JavaScript
+  is intentionally enabled for the bundled app and is documented for this trusted local origin.

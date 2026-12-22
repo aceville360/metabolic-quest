@@ -30,5 +30,5 @@ Your profile and diary are processed on your device. The Android app has no Inte
 IMPORTANT
 Metabolic Quest gives general estimates and habit ideas. It is not a medical device and does not diagnose, treat or cure any condition. Check with a clinician if you take medicine, are pregnant or breastfeeding, or manage a health condition.
 
-## Release notes (5.9.1)
-Focus Paths now make it clear that 14- and 21-day blocks are seasonal focus areas, not an app expiry. Navigation is faster, and the Android app can optionally read today's steps and last night's sleep from Health Connect. You can choose a new path whenever it fits.
+## Release notes (5.9.2)
+This update encrypts local diary data, tightens the Android health bridge and link handling, clarifies Focus Paths as seasonal guides rather than deadlines, and speeds up navigation. Optional Health Connect steps and sleep sync is read-only.

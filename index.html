@@ -1324,32 +1324,152 @@
       return normalizeState(migrated);
     }
 
+    const STORE_CIPHER_PREFIX = 'mqenc1:';
+    const KEY_DB_NAME = 'metabolic_quest_keys';
+    const KEY_STORE_NAME = 'keys';
+    const KEY_NAME = 'state-aes-gcm';
     let migratedFromLegacy = false;
-    let state = loadState();
+    let state = defaultState();
     let lastSeenToday = todayISO();
     let planOpenDate = null;
     let wrapDate = null;
     let lastWalkerProgress = null;
     let walkerPulseTimer = null;
-    function loadState() {
-      const raw = getStore(STORE_KEY);
-      if (raw) {
-        try { return normalizeState(JSON.parse(raw)); } catch (e) {}
+    let storageReady = false;
+    let stateKeyPromise = null;
+    let pendingStateJson = null;
+    let stateSaving = false;
+    let storageNoticeShown = false;
+
+    /* Local diary data is encrypted at rest. The non-extractable AES-GCM key lives in
+       IndexedDB, so the localStorage value cannot be read as plain text. */
+    function bytesToBase64(bytes) {
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
       }
+      return btoa(binary);
+    }
+    function base64ToBytes(value) {
+      return Uint8Array.from(atob(value), c => c.charCodeAt(0));
+    }
+    function openStateKeyDb() {
+      return new Promise((resolve, reject) => {
+        const request = window.indexedDB.open(KEY_DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(KEY_STORE_NAME)) db.createObjectStore(KEY_STORE_NAME);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Could not open key store'));
+        request.onblocked = () => reject(new Error('Key store is blocked'));
+      });
+    }
+    function getStateEncryptionKey() {
+      if (!window.crypto || !window.crypto.subtle || !window.indexedDB) {
+        return Promise.reject(new Error('Secure local storage is unavailable'));
+      }
+      if (!stateKeyPromise) {
+        stateKeyPromise = (async () => {
+          const db = await openStateKeyDb();
+          try {
+            const existing = await new Promise((resolve, reject) => {
+              const request = db.transaction(KEY_STORE_NAME, 'readonly').objectStore(KEY_STORE_NAME).get(KEY_NAME);
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            });
+            if (existing) return existing;
+            const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+            await new Promise((resolve, reject) => {
+              const tx = db.transaction(KEY_STORE_NAME, 'readwrite');
+              tx.objectStore(KEY_STORE_NAME).put(key, KEY_NAME);
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => reject(tx.error || new Error('Could not store key'));
+              tx.onabort = () => reject(tx.error || new Error('Key store transaction aborted'));
+            });
+            return key;
+          } finally { db.close(); }
+        })().catch(err => { stateKeyPromise = null; throw err; });
+      }
+      return stateKeyPromise;
+    }
+    async function encryptStateJson(jsonText) {
+      const key = await getStateEncryptionKey();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(jsonText));
+      return STORE_CIPHER_PREFIX + bytesToBase64(iv) + '.' + bytesToBase64(new Uint8Array(cipher));
+    }
+    async function decryptStateJson(encoded) {
+      if (!encoded.startsWith(STORE_CIPHER_PREFIX)) throw new Error('Unsupported state format');
+      const parts = encoded.slice(STORE_CIPHER_PREFIX.length).split('.');
+      if (parts.length !== 2) throw new Error('Invalid encrypted state');
+      const key = await getStateEncryptionKey();
+      const plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: base64ToBytes(parts[0]) }, key, base64ToBytes(parts[1])
+      );
+      return new TextDecoder().decode(plain);
+    }
+    async function hydrateState() {
+      let loaded = null;
+      let needsEncryption = false;
+      let migratedV3 = false;
       try {
-        const oldRaw = getStore('metabolic_quest_v3');
-        if (oldRaw) {
-          const migrated = migrateLegacyState(JSON.parse(oldRaw));
-          if (migrated) {
-            migratedFromLegacy = true;
-            setStore(STORE_KEY, JSON.stringify(migrated));
-            return migrated;
-          }
+        const raw = getStore(STORE_KEY);
+        if (raw) {
+          const jsonText = raw.startsWith(STORE_CIPHER_PREFIX) ? await decryptStateJson(raw) : raw;
+          loaded = normalizeState(JSON.parse(jsonText));
+          needsEncryption = !raw.startsWith(STORE_CIPHER_PREFIX);
         }
       } catch (e) {}
-      return defaultState();
+      if (!loaded) {
+        try {
+          const oldRaw = getStore('metabolic_quest_v3');
+          if (oldRaw) {
+            const migrated = migrateLegacyState(JSON.parse(oldRaw));
+            if (migrated) {
+              loaded = normalizeState(migrated);
+              needsEncryption = true;
+              migratedV3 = true;
+              migratedFromLegacy = true;
+            }
+          }
+        } catch (e) {}
+      }
+      state = loaded || defaultState();
+      storageReady = true;
+      if (needsEncryption) {
+        try {
+          setStore(STORE_KEY, await encryptStateJson(JSON.stringify(state)));
+          if (migratedV3) { try { localStorage.removeItem('metabolic_quest_v3'); } catch (e) {} }
+        } catch (e) {
+          // Never fall back to writing plaintext. The session still works in memory.
+          if (!storageNoticeShown) { storageNoticeShown = true; toast('Private local storage is unavailable — changes may not be saved.'); }
+        }
+      }
     }
-    function saveState() { setStore(STORE_KEY, JSON.stringify(state)); }
+    function saveState() {
+      if (!storageReady) return;
+      pendingStateJson = JSON.stringify(state);
+      if (stateSaving) return;
+      stateSaving = true;
+      (async () => {
+        try {
+          while (pendingStateJson !== null) {
+            const snapshot = pendingStateJson;
+            pendingStateJson = null;
+            try {
+              setStore(STORE_KEY, await encryptStateJson(snapshot));
+            } catch (e) {
+              if (!storageNoticeShown) { storageNoticeShown = true; toast('Private local storage is unavailable — changes may not be saved.'); }
+            }
+          }
+        } finally {
+          stateSaving = false;
+          if (pendingStateJson !== null) saveState();
+        }
+      })();
+    }
     function toast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg; t.classList.add('show');
@@ -1510,6 +1630,7 @@
     }
 
     function rollDiaryForwardIfNewDay() {
+      if (!storageReady) return false;
       const nowDay = todayISO();
       if (nowDay === lastSeenToday) return false;
       const wasViewingToday = state.diaryDate === lastSeenToday;
@@ -1522,9 +1643,15 @@
       return true;
     }
 
+    let androidHealthStateCache = null;
     function getAndroidHealthState() {
       if (!window.MetabolicAndroidHealth) return null;
-      try { return JSON.parse(window.MetabolicAndroidHealth.getState()); } catch (e) { return null; }
+      return androidHealthStateCache;
+    }
+    function postAndroidHealthMessage(message) {
+      const bridge = window.MetabolicAndroidHealth;
+      if (!bridge || typeof bridge.postMessage !== 'function') return false;
+      try { bridge.postMessage(message); return true; } catch (e) { return false; }
     }
     function formatHealthSleep(minutes) {
       const m = Math.max(0, Math.round(Number(minutes) || 0));
@@ -1564,21 +1691,19 @@
     window.mqAndroidHealthUpdate = function (raw) {
       try {
         const payload = JSON.parse(raw);
+        if (payload.state) androidHealthStateCache = payload.state;
         if (payload.data) applyAndroidHealthSnapshot(payload.data);
         renderAll();
       } catch (e) {}
     };
     function connectAndroidHealth() {
-      if (!window.MetabolicAndroidHealth) return;
-      try { window.MetabolicAndroidHealth.requestAccess(); } catch (e) { toast('Could not open Health Connect.'); }
+      if (!postAndroidHealthMessage('requestAccess')) toast('Could not open Health Connect.');
     }
     function syncAndroidHealth() {
-      if (!window.MetabolicAndroidHealth) return;
-      try { window.MetabolicAndroidHealth.syncNow(); } catch (e) { toast('Could not sync Health Connect.'); }
+      if (!postAndroidHealthMessage('syncNow')) toast('Could not sync Health Connect.');
     }
     function openAndroidHealthSettings() {
-      if (!window.MetabolicAndroidHealth) return;
-      try { window.MetabolicAndroidHealth.openSettings(); } catch (e) { toast('Could not open Health Connect settings.'); }
+      if (!postAndroidHealthMessage('openSettings')) toast('Could not open Health Connect settings.');
     }
     function renderHealthSyncCard(dt) {
       const holder = document.getElementById('healthSyncCard');
@@ -2858,7 +2983,9 @@
     window.addEventListener('resize', () => positionNavWalker(false));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) rollDiaryForwardIfNewDay(); });
     window.addEventListener('focus', rollDiaryForwardIfNewDay);
-    window.addEventListener('load', () => {
+    window.addEventListener('load', async () => {
+      await hydrateState();
+      postAndroidHealthMessage('getState');
       if ('serviceWorker' in navigator && !IS_NATIVE_ANDROID) navigator.serviceWorker.register('./sw.js').catch(() => {});
       const loadedDay = todayISO();
       lastSeenToday = loadedDay;

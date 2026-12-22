@@ -27,7 +27,10 @@ import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.health.connect.client.PermissionController;
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
+import java.util.Collections;
 import java.util.Set;
 
 public class MainActivity extends ComponentActivity {
@@ -73,6 +76,7 @@ public class MainActivity extends ComponentActivity {
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSafeBrowsingEnabled(true);
+        settings.setBlockNetworkLoads(true);
 
         // Serve the six local PWA files from a secure virtual https origin. This keeps
         // localStorage, navigator.clipboard and the optional service worker happy offline.
@@ -91,11 +95,15 @@ public class MainActivity extends ComponentActivity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if ("appassets.androidplatform.net".equals(uri.getHost())) return false;
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                } catch (Exception ignored) {
-                    // No browser available; keep the user in the app.
+                String scheme = uri.getScheme();
+                if ("https".equals(scheme) && "appassets.androidplatform.net".equals(uri.getHost())) return false;
+                // Never hand javascript:, file:, content: or intent: URLs to another component.
+                if ("http".equals(scheme) || "https".equals(scheme)) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (Exception ignored) {
+                        // No browser available; keep the user in the app.
+                    }
                 }
                 return true;
             }
@@ -154,7 +162,10 @@ public class MainActivity extends ComponentActivity {
         healthPermissionLauncher = registerForActivityResult(
                 PermissionController.createRequestPermissionResultContract(),
                 granted -> { if (healthBridge != null) healthBridge.onPermissionResult(granted); });
-        webView.addJavascriptInterface(healthBridge, "MetabolicAndroidHealth");
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(webView, "MetabolicAndroidHealth",
+                    Collections.singleton("https://appassets.androidplatform.net"), healthBridge);
+        }
         webView.loadUrl(START_URL);
     }
 
