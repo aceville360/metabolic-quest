@@ -1,14 +1,14 @@
 # Metabolic Quest — Android wrapper
 
-This is the native Android build of the `metabolic-quest-v5` PWA. It is a small, offline WebView shell:
-the six PWA files stay at the repository root and are copied into `app/src/main/assets/` by
+This is the native Android build of the v5 Metabolic Quest PWA. It is a small, offline WebView shell:
+the web files stay at the repository root and are copied into `app/src/main/assets/` by
 Gradle on every build.
 
 - App ID: `com.aceville.metabolicquest`
 - Label: `Metabolic Quest`
-- Version: `5.9.0` (version code 509)
+- Version: `5.9.1` (version code 510)
 - Minimum Android: 8.0 (API 26)
-- Target: Android 15 (API 35)
+- Target: Android 16 (API 36)
 
 ## Build
 
@@ -28,7 +28,7 @@ android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 The `syncWebAssets` Gradle task copies `index.html`, `manifest.json`, `sw.js`, `icon.svg`,
-`icon-192.png` and `icon-512.png` from the repository root. Do not edit the copies inside
+`icon-192.png`, `icon-512.png` and `privacy.html` from the repository root. Do not edit the copies inside
 `app/src/main/assets/`; edit the web app at the root and rebuild.
 
 ## Install and launch
@@ -44,11 +44,14 @@ Debug builds enable WebView remote debugging; release builds do not.
 
 - Serves the PWA from a secure `https://appassets.androidplatform.net/index.html` origin
   through AndroidX `WebViewAssetLoader`, so localStorage and `navigator.clipboard` work offline.
-- Applies system-bar and display-cutout insets on Android 15 edge-to-edge.
-- Handles Android back: closes an open modal first, then leaves the app.
+- Applies system-bar and display-cutout insets for edge-to-edge screens.
+- Handles Android back: goes back from the in-app privacy page, closes an open modal first,
+  then leaves the app.
 - Opens non-local links in the device browser.
 - Supports JS alert/confirm dialogs used by the app (for example Reset).
 - Reads today’s Health Connect step total and last night’s sleep sessions (read-only).
+- Has no `INTERNET` permission and disables Android cloud backup/device transfer, so
+  diary and health data stay on the device unless the user manually exports a backup.
 
 The PWA files remain the source of truth.
 
@@ -57,8 +60,8 @@ The PWA files remain the source of truth.
 
 - The WebView URL is `https://appassets.androidplatform.net/index.html?native=android`.
   That local-only query flag makes the web UI skip service-worker registration and treat
-  the screen as an installed app. All six web files are inside the APK, so there is no
-  network dependency.
+  the screen as an installed app. All web files are inside the APK, so there is no
+  network dependency and the APK has no `INTERNET` permission.
 - Debug builds enable WebView DevTools (`chrome://inspect` or an `adb forward` to
   `webview_devtools_remote_<pid>`). Release builds leave DevTools off.
 - The back button closes an open bottom-sheet/modal before leaving the app.
@@ -70,8 +73,9 @@ The app declares only `android.permission.health.READ_STEPS` and
 `android.permission.health.READ_SLEEP`. It never writes to Health Connect.
 
 - Tapping **Connect steps & sleep** opens the official Health Connect permission sheet.
-  Access can be denied, and revoked at any time in Health Connect settings. The in-app
-  privacy-rationale screen handles the Health Connect privacy link.
+  Access can be denied, and revoked at any time in Health Connect settings. The footer links
+  to the local privacy policy, and the declared rationale activity covers Health Connect's
+  privacy link.
 - On every app open, resume, and manual **Sync now**, the bridge reads:
   - steps aggregated from local midnight to now for today;
   - sleep sessions between 18:00 yesterday and today’s midday (or now if earlier).
@@ -80,24 +84,29 @@ The app declares only `android.permission.health.READ_STEPS` and
   `{ steps, sleepMinutes, sleepStart, sleepEnd, syncedAt, sleepAwarded }`. Steps also appear
   in the Activity card. If last night has at least 7 hours of sleep, the existing daily
   sleep habit is counted once for that date (`sleepAwarded` prevents re-awarding after a
-  manual untick). Health data is included in backup/restore and never uploaded.
+  manual untick). Health data is included in a manual backup/restore and never uploaded.
 - If Health Connect is unavailable or needs an update, the card explains that. The
   **Health settings** button opens the system Health Connect screen.
 - Health sync is foreground-only (app open/resume or Sync now); there is no background
   health read permission and no claim of continuous background sync.
-- For Play Store distribution, declare the two read data types in Play Console and supply
-  the same privacy policy at a public URL.
+- For Play Store distribution, follow [`PLAY_STORE.md`](PLAY_STORE.md): declare the two read
+  data types in Play Console and supply the same privacy policy at a public URL.
 
 ## Test APK
 
-A debug-signed test build is checked in at `dist/MetabolicQuest-5.9.0-test.apk`.
+A debug-signed test build is checked in at `dist/MetabolicQuest-5.9.1-test.apk`.
 It is for direct Android testing only, not Play Store distribution.
 
 ```text
-SHA-256 2191e0f7f35ef42aabffbced4d716a711acdc353d31c7f859524841a037f6f8a
+SHA-256 8b33fb4a0043551828851259edc5916d187d8f3498e97471622e0a0b1a617687
 ```
 
-Install it with `adb install -r android/dist/MetabolicQuest-5.9.0-test.apk`.
+Install it with `adb install -r android/dist/MetabolicQuest-5.9.1-test.apk`.
+
+The Play upload is a **release AAB**, built with your own upload key and uploaded under
+Play App Signing. See [`PLAY_STORE.md`](PLAY_STORE.md) for the account, signing, Health
+Connect declaration, Data-safety and closed-testing steps. Store copy and graphics live in
+[`store/`](store/).
 
 ## Emulator smoke test
 
@@ -107,6 +116,8 @@ Tested on the installed `stepup` AVD (Android 15 / API 35, arm64, 411dp × 914dp
 - Force-stop/relaunch — profile, meal, shopping tick, health snapshot and sleep-habit flag survived
 - Overnight diary rollover to today after reopen, plus live rollover when returning on a new day
 - Airplane mode with network unreachable, reload — app still loaded from local assets
+- Target 36 debug build: no crash, health sync still works, privacy page opens and Back returns
+- No `INTERNET` permission: a page fetch fails; `bmgr backupnow` reports "Backup is not allowed"
 - Back closed the shopping sheet and kept the app foregrounded
 - Health Connect read-only permission granted for Steps + Sleep; test records from the
   official Health Connect Toolbox (7,842 steps, 7h 30m sleep) synced to the Diary UI

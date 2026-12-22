@@ -2,6 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
+// Optional Play upload-key config. Copy keystore.properties.example to
+// keystore.properties, fill it in, and keep both it and the .jks out of git.
+def uploadKeystoreProperties = new Properties()
+def uploadKeystorePropertiesFile = rootProject.file('keystore.properties')
+if (uploadKeystorePropertiesFile.exists()) {
+    uploadKeystorePropertiesFile.withInputStream { uploadKeystoreProperties.load(it) }
+}
+
 android {
     namespace 'com.aceville.metabolicquest'
     compileSdk 36
@@ -9,13 +17,25 @@ android {
     defaultConfig {
         applicationId 'com.aceville.metabolicquest'
         minSdk 26
-        targetSdk 35
-        versionCode 509
-        versionName '5.9.0'
+        targetSdk 36
+        versionCode 510
+        versionName '5.9.1'
+    }
+
+    signingConfigs {
+        release {
+            if (uploadKeystorePropertiesFile.exists()) {
+                storeFile rootProject.file(uploadKeystoreProperties['storeFile'])
+                storePassword uploadKeystoreProperties['storePassword']
+                keyAlias uploadKeystoreProperties['keyAlias']
+                keyPassword uploadKeystoreProperties['keyPassword']
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (uploadKeystorePropertiesFile.exists()) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -35,7 +55,7 @@ dependencies {
 }
 
 // Keep the single source of truth for the PWA at the repository root. Every Android
-// build copies those six files into the WebView's local assets, so web and APK stay in sync.
+// build copies those files into the WebView's local assets, so web and APK stay in sync.
 def repoRoot = rootProject.projectDir.parentFile
 def webAssetsDir = layout.projectDirectory.dir('src/main/assets')
 
@@ -47,6 +67,7 @@ tasks.register('syncWebAssets', Sync) {
         include 'icon.svg'
         include 'icon-192.png'
         include 'icon-512.png'
+        include 'privacy.html'
     }
     into(webAssetsDir)
 }

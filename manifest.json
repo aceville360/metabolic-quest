@@ -1,7 +1,7 @@
 {
-  "name": "Metabolic Quest — Daily Weight-Loss Companion",
+  "name": "Metabolic Quest — Daily Health & Habit Companion",
   "short_name": "Metabolic Quest",
-  "description": "Free, local-first weight-loss PWA with a daily diary, 7-day meal plans, an auto-built weekly shopping list, weekly momentum, a gentle progress walker, focus paths, everyday recipes and home workouts.",
+  "description": "A free, local-first health quest: diary, 7-day meal plan, shopping list, focus paths, recipes and home workouts. Optional Health Connect steps and sleep on Android.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

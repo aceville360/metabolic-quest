@@ -8,3 +8,9 @@ app/src/main/assets/sw.js
 app/src/main/assets/icon.svg
 app/src/main/assets/icon-192.png
 app/src/main/assets/icon-512.png
+
+# Play upload signing secrets
+keystore.properties
+*.jks
+*.keystore
+app/src/main/assets/privacy.html

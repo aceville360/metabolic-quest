@@ -1,11 +1,12 @@
-const CACHE_NAME = 'metabolic-quest-v5-12';
+const CACHE_NAME = 'metabolic-quest-v5-13';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './privacy.html'
 ];
 
 self.addEventListener('install', (event) => {
