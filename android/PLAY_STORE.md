@@ -151,8 +151,7 @@ Use the 512×512 [`icon-512.png`](../icon-512.png) as the app icon and upload
 - [ ] “Not medical advice / not a medical device” disclaimer remains visible in the footer.
 - [ ] No other health data type is requested. A new data type or network feature needs a
   new declaration, policy update and Data-safety update.
-- [ ] No Competitor, Life Score, Meta Quest or other third-party logos/names appear in shipping
-  UI (the developer branch name is not shipped in the APK).
+- [ ] No third-party health-brand logos or names appear in the shipping UI.
 - [ ] The build has no `INTERNET` permission and backup/device-transfer is disabled; verify
   this after any manifest change with `aapt2 dump badging` / Play's app bundle explorer.
 

@@ -133,3 +133,9 @@ Tested on the installed `stepup` AVD (Android 15 / API 35, arm64, 411dp × 914dp
 | ![Metabolic Quest on Android](screenshots/home.jpg) | ![Weekly shopping list on Android](screenshots/shopping-list.jpg) |
 
 ![Health Connect steps and sleep card](screenshots/health-sync.jpg)
+
+## Security analysis
+
+A CodeQL workflow at [`../.github/workflows/codeql.yml`](../.github/workflows/codeql.yml) runs
+security-extended JavaScript/TypeScript and Java/Kotlin analysis on pushes, pull requests,
+and a weekly schedule. Findings appear under the repository **Security → Code scanning** tab.

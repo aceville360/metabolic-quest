@@ -24,11 +24,9 @@ a trademark clearance opinion.
   There are no analytics, advertising or account SDKs.
 
 The shipping UI (`index.html`, `manifest.json`, `privacy.html`, Android resources) contains
-no Competitor, Life Score, Noom, MyFitnessPal, WeightWatchers, Fitbit or similar competitor
-names/logos. A repository text search found “competitor” only in developer documentation's old
-branch name; that line has been replaced. The branch itself is still called `metabolic-quest-v5` and
-an early commit message mentions it. Neither is inside the APK, but rename the branch before
-making the repository a public portfolio if you want clean provenance.
+no third-party health-app names or logos. The old working branch name and its documentation
+references have been changed to `metabolic-quest-v5`; the branch is public-facing only as
+development metadata and is not inside the APK.
 
 ## Generic category elements we do not claim
 
